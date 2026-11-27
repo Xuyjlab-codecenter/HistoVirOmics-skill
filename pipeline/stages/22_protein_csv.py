@@ -31,7 +31,7 @@ def main():
     level = g["0"]
     _, mh, mw = level.shape
     crop = json.load(open(os.path.join(p["tissue"], "crop.json")))
-    ch, cw = crop["width"], crop["height"]
+    cw, ch = crop["width"], crop["height"]
     sx, sy = mw / cw, mh / ch
     half = max(2, int(56 * (sx + sy) / 2))
     arr = level
