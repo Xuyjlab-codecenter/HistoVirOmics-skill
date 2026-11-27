@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+    <html lang="en">
+
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="x-ua-compatible" content="ie=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+        <title>HistoVirOmics_Search</title>
+
+        <link rel="icon" type="image/x-icon" href="/favicon.ico">
+        <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
+        <link rel="stylesheet" href="css/reset.css">
+        <link rel="stylesheet" href="css/search.css">
+        <script src="js/search/search_font_icon.js"></script>
+        <style>
+            .image-card {
+                opacity: 0;
+                transform: translateY(10px);
+                transition: all 0.4s ease;
+            }
+
+            .image-card.show {
+                opacity: 1;
+                transform: translateY(0);
+            }
+
+            .hl {
+                color: #ff4d4f;
+                font-weight: bold;
+                background: rgba(255, 77, 79, 0.1);
+                padding: 0 2px;
+                border-radius: 2px;
+            }
+        </style>
+        
+    </head>
+
+    <body>
+        <div id="homeBtn" title="Expand filter">
+            <svg class="icon">
+                <use xlink:href="#icon-xiangyouzhankai"></use>
+            </svg>
+        </div>
+        <div id="navigation" class="flex">
+            <div id="logo">
+                <a href="home.html" style="display: flex;">
+                    <img src="data/static/HomePage/pagelogo_small.png" alt="HVO" style="width: 100px; border-radius: 50%;">
+                    <img src="data/static/HomePage/logo_final_small.png" alt="HistoVisOmics" style="width: 371px;">
+                </a>
+            </div>
+            <div id="nav-menu" class="flex">
+                <a href="analysis.html" target="_self"
+                    style="display: flex; align-items: center; gap: 8px;height: 70px; border-bottom: 4px solid #fff;">
+                    <svg class="icon">
+                        <use xlink:href="#icon-fangdajing"></use>
+                    </svg>
+                    <span>Analysis</span>
+                </a>
+                <a href="download.html" target="_blank">
+                    <div>Download</div>
+                </a>
+                <a href="help.html" target="_blank">
+                    <div>Help</div>
+                </a>
+            </div>
+        </div>
+
+        <div class="Topsearch container">
+            <div class="searchbox ">
+                <svg class="icon">
+                    <use xlink:href="#icon-fangdajing"></use>
+                </svg>
+                <input type="text" id="searchInput" placeholder="Search slices">
+            </div>
+        </div>
+
+        <div class="page-container">
+            <div class="filter-sidebar">
+                <div class="filter-header">
+                    <span>Filter slices</span>
+                    <svg class="icon">
+                        <use xlink:href="#icon-expand-left-line"></use>
+                    </svg>
+                </div>
+                <div class="filter-body">
+                    <div id="columnContainer"></div>
+                </div>
+            </div>
+
+            <div class="result-content">
+                <div class="title-row">
+                    <h3>
+                        Filtered slices
+                        <span class="filter-bread" id="filterBread"></span>
+                    </h3>
+                    <button id="clearBtn">Clear condition</button>
+                </div>
+
+                <div class="table-container">
+                    <div class="image-gallery" id="imageGallery"></div>
+                    <div class="right-blank" id="rightBlank"></div>
+                </div>
+            </div>
+
+            <div class="once_explain">
+                <div class="explain_center">
+
+                    <div class="carousel-images">
+                        <img src="data/static/Analysis_show/select_describe1.png">
+                        <img src="data/static/Analysis_show/select_describe2.png">
+                        <img src="data/static/Analysis_show/select_describe3.png">
+                    </div>
+                    <button class="prev-btn">&lt;</button>
+                    <button class="next-btn">&gt;</button>
+
+                    <div class="close_btn">×</div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <div id="foot" class="container">Copyright 2026 @ HMU. College of Bioinformatics Science and Technology, Harbin,
+            China.</div>
+
+    </body>
+    <!-- d3 -->
+
+    <script src="js/jquery.min.js"></script>
+    <script src="js/d3.v7.min.js"></script>
+    <script src="js/search/search.js"></script>
+
+    <script>
+        $(function () {
+            let $carousel = $('.carousel-images');
+            let currentIndex = 0;
+            let totalImages = 3; 
+            let $onceExplain = $('.once_explain');
+
+            $('.next-btn').click(function () {
+                if (currentIndex >= totalImages - 1) {
+                    return;
+                }
+                currentIndex++;
+                let move = -currentIndex * 100;
+                let style = "translateX(" + move + "%)";
+                $carousel.css("transform", style);
+            });
+
+            $('.prev-btn').click(function () {
+                if (currentIndex <= 0) {
+                    return;
+                }
+                currentIndex--;
+                let move = -currentIndex * 100;
+                let style = "translateX(" + move + "%)";
+                $carousel.css("transform", style);
+            });
+
+            $onceExplain.click(function (e) {
+                if ($(e.target).is($onceExplain)) {
+                    $onceExplain.hide(); 
+                }
+            });
+            $('.explain_center .close_btn').click(function () {
+                $onceExplain.hide(); 
+            })
+        });
+    </script>
+
+    </html>

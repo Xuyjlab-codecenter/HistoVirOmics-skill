@@ -1,0 +1,113 @@
+/* header */
+/* navigation */
+#navigation {
+    width: 100%;
+    height: 100px;
+    background-color: #1D2445;
+    color: white;
+}
+
+#logo {
+    display: flex;
+    /* width: 570px; */
+    width: 471px;
+    height: 100px;
+    overflow: hidden;
+    margin-left: 46px;
+}
+
+
+img {
+    width: 100%;
+    height: 100%;
+    border-radius: 5px;
+    /* object-fit: none; */
+    /* object-fit: fill; */
+    /* object-fit: contain; */
+    object-fit: cover;
+    /* object-fit: scale-down; */
+}
+
+#nav-menu {
+    width: 500px;
+    height: 100px;
+    margin-right: 120px;
+    font-size: 36px;
+    display: flex;
+    align-items: center;
+    gap: 40px;
+    padding: 0 20px;
+}
+
+#nav-menu .icon {
+    width: 35px;
+    height: 35px;
+    margin-top: 5px;
+}
+
+/* navigation  end*/
+
+#download-content {
+    width: 80%;
+    height: 825px;
+    margin: 30px auto;
+    padding: 30px 15px;
+    border-radius: 5px;
+    box-shadow: 0 0 10px rgb(200, 200, 200);
+    overflow-x: auto;
+}
+
+/* table style */
+table.dataTable thead th {
+    background-color: #0F5E45 !important;
+    color: white !important;
+    border-color: #094030 !important;
+    text-align: center !important;
+    vertical-align: middle !important;
+    font-size: 16px !important;
+    font-weight: bold !important;
+    padding: 8px 5px !important;
+    white-space: nowrap !important;
+}
+
+table.dataTable thead th {
+    pointer-events: none !important;
+}
+
+#sampleTable {
+    table-layout: fixed !important;
+    width: 100% !important;
+}
+
+table.dataTable tbody td {
+    text-align: center !important;
+    vertical-align: middle !important;
+    font-size: 16px !important;
+    padding: 6px 5px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    border: 1px solid #dee2e6 !important;
+}
+
+table.dataTable>tbody>tr {
+    height: 60px;
+}
+
+table.dataTable tbody tr:hover {
+    background-color: #E8F5F0 !important;
+    cursor: default !important;
+}
+
+.btn-zarr-download {
+    background-color: #198754;
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 3px;
+    font-size: 16px;
+}
+
+.btn-zarr-download:hover {
+    background-color: #0F5E45;
+}

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+    <html lang="en">
+
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>HistoVirOmics_helpPage</title>
+
+        <link rel="icon" type="image/x-icon" href="/favicon.ico">
+        <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
+        <link rel="stylesheet" href="css/reset.css">
+        <link rel="stylesheet" href="css/help.css">
+        <script src="js/search/search_font_icon.js"></script>
+        <style>
+            video::-webkit-media-controls-mute-button,
+            video::-webkit-media-controls-volume-slider-container,
+            video::-webkit-media-controls-volume-panel {
+                display: none !important;
+            }
+
+            video::-webkit-media-controls-overflow-button {
+                display: none !important;
+            }
+
+            video::-webkit-media-controls-fullscreen-button {
+                display: none !important;
+            }
+
+            video::-webkit-media-controls-volume-slider {
+                display: none !important;
+            }
+        </style>
+        
+
+    </head>
+
+    <body>
+        <div id="navigation" class="flex">
+            <div id="logo">
+                <a href="home.html" style="display: flex;">
+                    <img src="data/static/HomePage/pagelogo_small.png" alt="HVO" style="width: 100px; border-radius: 50%;">
+                    <img src="data/static/HomePage/logo_final_small.png" alt="HistoVisOmics" style="width: 371px;">
+                </a>
+            </div>
+            <div id="nav-menu" class="flex">
+                <a href="analysis.html" style="display: flex; align-items: center; gap: 8px; color: #fff;">
+                    <svg class="icon">
+                        <use xlink:href="#icon-fangdajing"></use>
+                    </svg>
+                    <span>Analysis</span>
+                </a>
+                <a href="download.html" target="_blank">
+                    <div>Download</div>
+                </a>
+                <a href="help.html" target="_self"
+                    style="display: flex; align-items: center; gap: 8px;height: 70px; border-bottom: 4px solid #fff;">
+                    <div>Help</div>
+                </a>
+            </div>
+        </div>
+
+        <div class="container">
+            <div class="area_title">
+                Visualization
+            </div>
+
+            <!-- Tools-->
+            <div class="row" style="margin-top: 0;">
+                <div class="video-box" id="videoWrap1">
+                    <video src="data/static/Help_show/tools.mp4" controls muted autoplay playsinline
+                        controlslist="nodownload nofullscreen noremoteplayback noplaybackrate disablePictureInPicture"></video>
+                </div>
+                <div class="desc">
+                    <div class="sub_title">Tools</div>
+                    <div>The toolbar at the top of the main view interface includes the Lasso tool, Reset function,
+                        Tissue Annotation, 3D Mechanical Stress Visualization, upper/lower color limit adjustment,
+                        and color gradient panel switching.</div>
+                </div>
+            </div>
+
+            <!-- Multimodal Layer -->
+            <div class="row" style="padding-left: 0; padding-right: 4%;">
+                <div class="desc">
+                    <div class="sub_title">Multimodal Layer</div>
+                    <div>The switching of Multimodal layers includes six layers:
+                        gene expression, metabolic pathway activity,
+                        tissue feature clustering, cellular characteristic indicators,
+                        protein-gene correlation analysis, and mechanical stress.
+                        The spatial Multimodal visualization of each layer can be switched
+                        via the list.Meanwhile, the visibility and transparency of spots
+                        can be adjusted in the Spot panel.</div>
+                </div>
+                <div class="video-box" id="videoWrap2">
+                    <video src="data/static/Help_show/Numericlayer.mp4" controls muted autoplay playsinline
+                        controlslist="nodownload nofullscreen noremoteplayback noplaybackrate disablePictureInPicture"></video>
+                </div>
+            </div>
+
+            <!-- View Layer -->
+            <div class="row">
+                <div class="video-box" id="videoWrap3">
+                    <video src="data/static/Help_show/Viewlayer.mp4" controls muted autoplay playsinline
+                        controlslist="nodownload nofullscreen noremoteplayback noplaybackrate disablePictureInPicture"></video>
+                </div>
+                <div class="desc">
+                    <div class="sub_title">View Layer</div>
+                    <div>The view layer consists of seven sub-layers:
+                        Spots layer, HE layer, cell segmentation mask, MIF image,
+                        and cell density contour as well as 3D density display at resolutions
+                        of 64, 128 and 256.All layers can be overlaid with one another for
+                        simultaneous visualization.</div>
+                </div>
+            </div>
+
+            <!-- HE&MIF-->
+            <div class="row" style="padding-left: 0; padding-right: 4%;">
+                <div class="desc">
+                    <div class="sub_title">HE&MIF</div>
+                    <div>For MIF images, the Colormap option can be
+                        used to colorize the selected protein channel
+                        , enabling switching between multiple color
+                        schemes for a single protein.By adjusting the
+                        transparency, the protein intensity can be
+                        overlaid and visualized with the HE image.</div>
+                </div>
+                <div class="video-box" id="videoWrap4">
+                    <video src="data/static/Help_show/MIF.mp4" controls muted autoplay playsinline
+                        controlslist="nodownload nofullscreen noremoteplayback noplaybackrate disablePictureInPicture"></video>
+                </div>
+            </div>
+
+            <div class="dwarea">
+                <div class="area_title">
+                    Downstream analysis
+                </div>
+
+                <!-- test1 -->
+                <div class="row" style="margin-top: 0;">
+                    <div class="video-box" id="videoWrap5">
+                        <video src="data/static/Analysis_show/ROI_AnalysisShow.mp4" controls muted autoplay playsinline
+                            controlslist="nodownload nofullscreen noremoteplayback noplaybackrate disablePictureInPicture"></video>
+                    </div>
+                    <div class="desc">
+                        <div class="sub_title">ROI Analysis</div>
+                        <div>Select one region of interest(ROI) on the
+                            tissue,and HistoVisOmics can perform a
+                            series of comparative downstream analyses
+                            between the selected region and the
+                            remaining regions.</div>
+                    </div>
+                </div>
+
+                <!-- test2 -->
+                <div class="row" style="margin-top: 60px;padding-left: 0; padding-right: 4%;">
+                    <div class="desc">
+                        <div class="sub_title">Trajectory Analysis</div>
+                        <div>Users can select and specify their desired
+                            start and end points. HistoVirOmics can
+                            calculate changes in various indicators
+                            at all sites along the trajectory and visualize
+                            the results.</div>
+                    </div>
+                    <div class="video-box" id="videoWrap6">
+                        <video src="data/static/Analysis_show/Trajectory_AnalysisShow.mp4" controls muted autoplay
+                            playsinline
+                            controlslist="nodownload nofullscreen noremoteplayback noplaybackrate disablePictureInPicture"></video>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- links -->
+        <div style="width: 100%;height: 100px; border-bottom: 1px solid #e8e8e8;">
+
+            <div class="container">
+                <div class="outlinks">
+                    <div class="scroll-wrap">
+                        <a href="https://www.cancer.gov/ccg/research/genome-sequencing/tcga" target="_blank">
+                            <img src="data/static/outlinks/tcga.png"
+                                style="width:100%; height:100%; background:transparent;">
+                        </a>
+                        <a href="http://bio-bigdata.hrbmu.edu.cn/SDMap/" target="_blank">
+                            <img src="data/static/outlinks/sdmap.png"
+                                style="width:100%; height:100%; background:transparent;">
+                        </a>
+                        <a href="https://bio-bigdata.hrbmu.edu.cn/SPathDB/" target="_blank">
+                            <img src="data/static/outlinks/spathdb.png"
+                                style="width:100%; height:100%; background:transparent;">
+                        </a>
+                        <a href="https://clue.io/data/CMap2020#LINCS2020" target="_blank">
+                            <img src="data/static/outlinks/cmap.png"
+                                style="width:100%; height:100%; background:transparent;">
+                        </a>
+
+                        <a href="https://www.cancer.gov/ccg/research/genome-sequencing/tcga" target="_blank">
+                            <img src="data/static/outlinks/tcga.png"
+                                style="width:100%; height:100%; background:transparent;">
+                        </a>
+                        <a href="http://bio-bigdata.hrbmu.edu.cn/SDMap/" target="_blank">
+                            <img src="data/static/outlinks/sdmap.png"
+                                style="width:100%; height:100%; background:transparent;">
+                        </a>
+                        <a href="https://bio-bigdata.hrbmu.edu.cn/SPathDB/" target="_blank">
+                            <img src="data/static/outlinks/spathdb.png"
+                                style="width:100%; height:100%; background:transparent;">
+                        </a>
+                        <a href="https://clue.io/data/CMap2020#LINCS2020" target="_blank">
+                            <img src="data/static/outlinks/cmap.png"
+                                style="width:100%; height:100%; background:transparent;">
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="foot" class="container">Copyright 2026 @ HMU. College of Bioinformatics Science and Technology, Harbin,
+            China.</div>
+
+        <div class="container"
+            style="text-align: right; color:#666;font-size:18px; gap: 10px;display: flex;justify-content: flex-end;align-items: center;">
+            <span id="vercount_visitors">0</span> visitors
+            <span id="vercount_views">0</span> views
+            <span id="vercount_today">0</span> times today
+        </div>
+        <!-- vercount -->
+        <!-- <script>
+            var vercountPage = '/HistoVirOmics/total';  
+        </script>
+        <script src="https://vercount.one/js/vercount.js" defer></script> -->
+        <!-- vercount over -->
+    </body>
+
+    </html>

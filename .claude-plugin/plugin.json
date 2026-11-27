@@ -1,0 +1,24 @@
+{
+  "name": "histoviriomics",
+  "displayName": "HistoVirOmics one-slide runner",
+  "version": "0.1.0",
+  "description": "Run the HistoVirOmics pipeline on one H&E slide and launch the local linked analysis interface.",
+  "author": {
+    "name": "HistoVirOmics"
+  },
+  "homepage": "https://github.com/Xuyjlab-codecenter/HistoVirOmics-skill",
+  "repository": "https://github.com/Xuyjlab-codecenter/HistoVirOmics-skill",
+  "license": "MIT",
+  "keywords": [
+    "histology",
+    "spatial-omics",
+    "H&E",
+    "STPath",
+    "ROSIE",
+    "Loki",
+    "Vitessce"
+  ],
+  "engines": {
+    "claude-code": ">=2.1.292"
+  }
+}

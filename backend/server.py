@@ -1,0 +1,862 @@
+#!/usr/bin/env python3
+"""Local HistoVirOmics server: static frontend + data (Range) + .action compatibility.
+
+Run:
+  python server.py --frontend ../frontend --root /data2/chenzhe/slices --port 8060
+"""
+import argparse
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import tempfile
+import threading
+import time
+import zipfile
+from datetime import datetime
+from urllib.parse import parse_qs, urlparse
+
+import numpy as np
+import pandas as pd
+import anndata as ad
+import zarr
+from PIL import Image, ImageDraw
+from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+from scipy.stats import kruskal
+from starlette.applications import Starlette
+from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import MutableHeaders
+from starlette.middleware import Middleware
+from starlette.middleware.gzip import GZipMiddleware
+from starlette.responses import JSONResponse, FileResponse, Response, StreamingResponse
+from starlette.routing import Route, Mount
+from starlette.staticfiles import StaticFiles
+
+Image.MAX_IMAGE_PIXELS = None
+
+ARGS = None
+CACHE = {}
+THUMB_CACHE = {}
+SLICES_CACHE = {"time": 0.0, "payload": None}
+
+# Extensions that are already compressed (or streamed) and must not be gzipped.
+_NO_GZIP_SUFFIXES = (
+    ".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".mp4", ".webm",
+    ".zip", ".gz", ".bz2", ".xz", ".zst", ".woff", ".woff2", ".ttf",
+    ".ome.tif", ".tif", ".tiff",
+)
+
+
+class CacheHeadersMiddleware:
+    """Attach long-lived cache headers to static artifacts.
+
+    The web UI is served by an origin (or CDN) that may be far away from the
+    viewer.  Without Cache-Control every pane and every Vitessce instance
+    revalidates every zarr chunk; with these headers repeated views are served
+    from the browser cache and the first visit is the only one that pays RTT.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    @staticmethod
+    def _policy(path):
+        if path.startswith("/api/"):
+            return "no-cache"
+        if path.endswith(".html") or path in ("/", "/module", "/healthz", "/readyz"):
+            return "no-cache"
+        if ".zarr/" in path:
+            # Slice artifacts are content-addressed by the preprocessing run.
+            return "public, max-age=31536000, immutable"
+        if path.startswith(("/plugins/", "/js/", "/css/", "/data/static/",
+                            "/data/suolve/", "/data/suolv/", "/zhushi_suolv/")):
+            return "public, max-age=604800, stale-while-revalidate=86400"
+        if path.startswith("/HistoVirOmics/"):
+            # measurements.txt, contours.png, protein_png, per-slice CSV/JSON.
+            return "public, max-age=86400, stale-while-revalidate=86400"
+        if path.startswith("/data/"):
+            return "public, max-age=86400"
+        return None
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        policy = self._policy(scope.get("path", ""))
+        if not policy:
+            return await self.app(scope, receive, send)
+
+        async def send_wrapper(message):
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                if "cache-control" not in headers:
+                    headers["Cache-Control"] = policy
+                message["headers"] = headers.raw
+            await send(message)
+
+        await self.app(scope, receive, send_wrapper)
+
+
+class SelectiveGZipMiddleware:
+    """Gzip text/JSON/JS payloads but leave already-compressed blobs alone."""
+
+    def __init__(self, app, minimum_size=1024, compresslevel=6):
+        self.raw = app
+        self.gzip = GZipMiddleware(app, minimum_size=minimum_size,
+                                   compresslevel=compresslevel)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.raw(scope, receive, send)
+        path = scope.get("path", "")
+        if ".zarr/" in path or path.lower().endswith(_NO_GZIP_SUFFIXES):
+            return await self.raw(scope, receive, send)
+        return await self.gzip(scope, receive, send)
+
+
+def json_text(obj):
+    return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+
+
+async def params(request):
+    out = dict(request.query_params)
+    body = await request.body()
+    if body:
+        try:
+            out.update({k: v[0] for k, v in parse_qs(body.decode("utf-8", "replace")).items()})
+        except Exception:
+            pass
+    return out
+
+
+def slice_dir(slice_id):
+    return os.path.join(ARGS.root, slice_id)
+
+
+def zarr_path(slice_id, *parts):
+    return os.path.join(slice_dir(slice_id), *parts)
+
+
+def safe_slice(s):
+    return bool(re.fullmatch(r"[A-Za-z0-9._-]+", s or ""))
+
+
+# ---------------------------------------------------------------- static
+async def homepage(request):
+    return FileResponse(os.path.join(ARGS.frontend, "home.html"))
+
+
+async def module_page(request):
+    return FileResponse(os.path.join(ARGS.frontend, "module.html"))
+
+
+async def health(request):
+    ready = os.path.isdir(ARGS.root) and os.path.isdir(ARGS.frontend)
+    return JSONResponse({"ok": True, "ready": ready, "version": "0.1.0", "root": ARGS.root})
+
+
+async def ready(request):
+    ok = os.path.isdir(ARGS.root) and os.path.isdir(ARGS.frontend)
+    return JSONResponse({"ok": ok, "ready": ok}, status_code=200 if ok else 503)
+
+
+async def config(request):
+    return JSONResponse({
+        "root": ARGS.root,
+        "frontend": ARGS.frontend,
+        "slices": sorted([d for d in os.listdir(ARGS.root) if os.path.isdir(os.path.join(ARGS.root, d))])
+        if os.path.isdir(ARGS.root) else [],
+    })
+
+
+def _slice_summary(sid):
+    base = os.path.join(ARGS.root, sid)
+    meta = {}
+    try:
+        with open(os.path.join(base, "slice_meta.json"), "r", encoding="utf-8") as fh:
+            meta = json.load(fh)
+    except Exception:
+        meta = {}
+    he_zarr = os.path.join(base, "HE", sid + ".zarr")
+    mif_zarr = os.path.join(base, "MIF", sid + "_ROSIE.ome.zarr")
+    cell_zarr = os.path.join(base, "cell", "cell_contours.zarr")
+    cell_adata = os.path.join(base, "cell", "output_adata.zarr")
+    gene_zarr = os.path.join(base, "gene_daixiepathway", "output_adata.zarr")
+    cluster_dir = os.path.join(base, "cluster")
+    thumb = None
+    for kind in ("suolve", "suolv"):
+        cand = os.path.join(ARGS.meta_root, kind, sid + ".png")
+        if os.path.isfile(cand):
+            prefix = "/data/suolve/" if kind == "suolve" else "/data/suolv/"
+            thumb = prefix + sid + ".png"
+            break
+    try:
+        mtime = os.path.getmtime(base)
+    except Exception:
+        mtime = 0
+    return {
+        "id": sid,
+        "title": meta.get("organ") or meta.get("tech") or sid,
+        "meta": meta,
+        "thumb": thumb,
+        "modified": mtime,
+        "available": {
+            "he": os.path.isdir(he_zarr),
+            "mif": os.path.isdir(mif_zarr),
+            "cell": os.path.isdir(cell_zarr) or os.path.isdir(cell_adata),
+            "gene": os.path.isdir(gene_zarr),
+            "cluster": os.path.isdir(cluster_dir),
+            "protein_png": os.path.isdir(os.path.join(base, "protein_png")),
+        },
+    }
+
+
+def _slice_ids():
+    try:
+        return sorted(entry.name for entry in os.scandir(ARGS.root)
+                      if entry.is_dir() and safe_slice(entry.name))
+    except Exception:
+        return []
+
+
+def _build_slice_details(names):
+    return [_slice_summary(name) for name in names]
+
+
+def _warm_slices_cache(names):
+    try:
+        details = _build_slice_details(names)
+        SLICES_CACHE.update(
+            time=time.time(), names=names, details=True,
+            payload={"total": len(details), "slices": details, "root": ARGS.root,
+                     "details": True},
+        )
+    except Exception:
+        pass
+    finally:
+        SLICES_CACHE["warming"] = False
+
+
+def _quick_slice_list(names):
+    """Fast listing: no per-slice stat calls, so a 1,007-slice root answers
+    immediately even when the shared filesystem metadata is cold."""
+    out = []
+    for name in names:
+        out.append({
+            "id": name,
+            "title": name,
+            "meta": {},
+            "thumb": "/data/suolve/" + name + ".png",
+            "modified": 0,
+            "available": None,
+        })
+    return {"total": len(out), "slices": out, "root": ARGS.root, "details": False}
+
+
+async def api_slices(request):
+    """Sample catalogue used by samples.html and the module prev/next nav.
+
+    The fast path returns ids immediately and refreshes the per-slice artifact
+    availability in a background thread.  Small roots (<200 slices) are served
+    with full details synchronously.
+    """
+    names = _slice_ids()
+    now = time.time()
+    cached = SLICES_CACHE.get("payload")
+    if cached is not None and SLICES_CACHE.get("names") == names:
+        fresh = now - SLICES_CACHE.get("time", 0) < 60
+        # Keep serving a complete (details:true) catalogue even after the TTL;
+        # refresh it in the background instead of flashing "loading..." again.
+        if fresh or cached.get("details"):
+            if not fresh and cached.get("details") and not SLICES_CACHE.get("warming"):
+                SLICES_CACHE["warming"] = True
+                threading.Thread(target=_warm_slices_cache, args=(names,), daemon=True).start()
+            return JSONResponse(cached)
+
+    if len(names) <= 200:
+        details = _build_slice_details(names)
+        payload = {"total": len(details), "slices": details, "root": ARGS.root,
+                   "details": True}
+        SLICES_CACHE.update(time=now, names=names, details=True, payload=payload)
+        return JSONResponse(payload)
+
+    base = _quick_slice_list(names)
+    SLICES_CACHE.update(time=now, names=names, details=False, payload=base)
+    if not SLICES_CACHE.get("warming"):
+        SLICES_CACHE["warming"] = True
+        threading.Thread(target=_warm_slices_cache, args=(names,), daemon=True).start()
+    return JSONResponse(base)
+
+
+def _make_protein_thumbnail(src, width):
+    im = Image.open(src)
+    im = im.convert("RGB")
+    im.thumbnail((width, width), Image.LANCZOS)
+    buf = io.BytesIO()
+    im.save(buf, format="JPEG", quality=82, optimize=True)
+    return buf.getvalue()
+
+
+async def api_protein_thumbnail(request):
+    """Downscale a (potentially huge) protein PNG for the Proteins tab cards.
+
+    Production protein_png files can be full-slide resolution (several MB each).
+    The cards only need a few hundred pixels; serving the original for 50 cards
+    moves >100 MB.  Thumbnails are generated once and cached.
+    """
+    p = dict(request.query_params)
+    sid = p.get("slice", "")
+    name = os.path.basename(p.get("name", ""))
+    if name.lower().endswith(".png"):
+        name = name[:-4]
+    if not safe_slice(sid) or not re.fullmatch(r"[A-Za-z0-9._+-]+", name or ""):
+        return Response("bad request", status_code=400)
+    try:
+        width = max(32, min(1024, int(p.get("w", "320"))))
+    except Exception:
+        width = 320
+    src = os.path.join(slice_dir(sid), "protein_png", name + ".png")
+    if not os.path.isfile(src):
+        return Response("not found", status_code=404)
+    try:
+        mtime = os.path.getmtime(src)
+    except Exception:
+        mtime = 0
+    key = (sid, name, width, int(mtime))
+    data = THUMB_CACHE.get(key)
+    if data is None:
+        try:
+            data = await run_in_threadpool(_make_protein_thumbnail, src, width)
+        except Exception as exc:
+            return Response("thumbnail error: %s" % exc, status_code=500)
+        if len(THUMB_CACHE) > 600:
+            THUMB_CACHE.clear()
+        THUMB_CACHE[key] = data
+    headers = {
+        "Cache-Control": "public, max-age=604800, immutable",
+        "ETag": '"%s"' % hashlib.md5(data).hexdigest(),
+    }
+    return Response(data, media_type="image/jpeg", headers=headers)
+
+
+# ---------------------------------------------------------------- actions
+async def get_spotsinfo(request):
+    p = await params(request)
+    sid = p.get("sliceid", "")
+    if not safe_slice(sid):
+        return JSONResponse({"data": "[]", "patientInfo": "[]"})
+    key = ("spots", sid)
+    if key in CACHE:
+        return JSONResponse(CACHE[key])
+    z = zarr_path(sid, "gene_daixiepathway", "output_adata.zarr")
+    spots = []
+    try:
+        arr = zarr.open_group(z, mode="r")["obsm"]["spatial"]
+        xy = np.asarray(arr)
+        spots = [{"x": float(a), "y": float(b)} for a, b in xy[:, :2]]
+    except Exception:
+        try:
+            a = ad.read_zarr(z)
+            xy = np.asarray(a.obsm["spatial"])
+            spots = [{"x": float(x), "y": float(y)} for x, y in xy[:, :2]]
+        except Exception:
+            spots = []
+    mut, drug = [], []
+    mg = os.path.join(ARGS.meta_root, "sample_gene", sid + ".csv")
+    md = os.path.join(ARGS.meta_root, "sample_drug", sid + ".csv")
+    if os.path.isfile(mg):
+        try:
+            d = pd.read_csv(mg)
+            if "molecular_tests.gene_symbol" in d:
+                mut = [{"gene_symbol": str(r.get("molecular_tests.gene_symbol", "")),
+                        "variant_type": str(r.get("molecular_tests.variant_type", ""))}
+                       for _, r in d.iterrows()]
+        except Exception:
+            pass
+    if os.path.isfile(md):
+        try:
+            d = pd.read_csv(md)
+            col = "treatments.therapeutic_agents"
+            if col in d:
+                drug = [{"drug_treat": str(x)} for x in d[col].dropna().tolist()]
+        except Exception:
+            pass
+    payload = {
+        "data": json_text(spots),
+        "patientInfo": json_text([
+            {"mutation_status": bool(mut), "mutation_info": mut},
+            {"drug_status": bool(drug), "drug_info": drug},
+        ]),
+    }
+    CACHE[key] = payload
+    return JSONResponse(payload)
+
+
+def _measurement_metrics(df):
+    candidates = [
+        "Nucleus: Area", "Nucleus: Perimeter", "Nucleus: Circularity",
+        "Nucleus: Eccentricity", "Nucleus: Hematoxylin OD mean", "Nucleus: Eosin OD mean",
+        "Cell: Area", "Cell: Circularity", "Cell: Eccentricity",
+    ]
+    metrics = [c for c in candidates if c in df.columns]
+    for c in df.columns:
+        if len(metrics) >= 9:
+            break
+        if c not in metrics and pd.api.types.is_numeric_dtype(df[c]):
+            metrics.append(c)
+    return metrics[:9]
+
+
+def _box(values):
+    v = np.asarray(values, dtype=float)
+    v = v[np.isfinite(v)]
+    if len(v) == 0:
+        return [0, 0, 0, 0, 0], [], []
+    q1, med, q3 = np.percentile(v, [25, 50, 75])
+    iqr = q3 - q1
+    lo, hi = q1 - 1.5 * iqr, q3 + 1.5 * iqr
+    upper = v[v > hi].tolist()
+    lower = v[v < lo].tolist()
+    return [float(v.min()), float(q1), float(med), float(q3), float(v.max())], upper, lower
+
+
+def _bh(pvals):
+    p = np.asarray(pvals, dtype=float)
+    n = len(p)
+    order = np.argsort(p)
+    q = np.empty(n, dtype=float)
+    prev = 1.0
+    for rank, idx in enumerate(order[::-1], start=1):
+        val = min(prev, p[idx] * n / (n - rank + 1))
+        q[idx] = val
+        prev = val
+    return q.tolist()
+
+
+def _statistic_boxplot_payload(sid):
+    """CPU-heavy KMeans/statistics worker (run off the event loop).
+
+    On a 30k-cell production slice this takes tens of seconds; doing it inside
+    the async handler blocked every zarr chunk request queued behind it.
+    """
+    key = ("box", sid)
+    if key in CACHE:
+        return CACHE[key]
+    empty = {"data": json_text({"data": {}})}
+    txt = os.path.join(slice_dir(sid), "cell", sid + "_measurements.txt")
+    if not os.path.isfile(txt):
+        return empty
+    df = pd.read_csv(txt, sep="\t", low_memory=False)
+    metrics = _measurement_metrics(df)
+    if len(metrics) < 9:
+        return empty
+    X = df[metrics].apply(pd.to_numeric, errors="coerce").fillna(0.0).to_numpy()
+    Xs = StandardScaler().fit_transform(X)
+    out = {"data": {}}
+    for k in (5, 8, 12, 15):
+        labels = KMeans(n_clusters=k, n_init=10, random_state=0).fit_predict(Xs)
+        metric_names, echarts_series, outliers_series, test_results = [], {}, {}, []
+        pvals = []
+        for j, metric in enumerate(metrics):
+            groups = [X[labels == c, j] for c in range(k)]
+            series, upper, lower = [], [], []
+            for g in groups:
+                b, u, l = _box(g)
+                series.append(b)
+                upper.extend(u[:200])
+                lower.extend(l[:200])
+            metric_names.append(metric)
+            echarts_series[metric] = {"xAxis": [f"C{i+1}" for i in range(k)], "seriesData": series}
+            outliers_series[metric] = {"upper": upper, "lower": lower}
+            try:
+                pv = float(kruskal(*[g for g in groups if len(g) > 0]).pvalue)
+            except Exception:
+                pv = 1.0
+            pvals.append(pv)
+            test_results.append({"metric": metric, "p_adjust_BH": None})
+        q = _bh(pvals)
+        for tr, qv in zip(test_results, q):
+            tr["p_adjust_BH"] = float(qv)
+        out["data"][f"cluster{k}"] = {
+            "metric_names": metric_names,
+            "echarts_series": echarts_series,
+            "outliers_series": outliers_series,
+            "test_results": test_results,
+        }
+    payload = {"data": json_text(out)}
+    CACHE[key] = payload
+    return payload
+
+
+async def statistic_boxplot(request):
+    p = await params(request)
+    sid = p.get("slice", "")
+    if not safe_slice(sid):
+        return JSONResponse({"data": json_text({"data": {}})})
+    payload = await run_in_threadpool(_statistic_boxplot_payload, sid)
+    return JSONResponse(payload)
+
+
+def _load_histobox_sync(p):
+    """Port of my-api/custom_threshold.py using sklearn HDBSCAN.
+
+    Runs in a worker thread: HDBSCAN and writing the overlay zarr can take
+    seconds and must not block the event loop serving zarr tiles.
+    """
+    sid = p.get("slice_name", "")
+    histo_type = p.get("histo_type", "")
+    histo_type = {"mesenchyme": "mesenchye"}.get(histo_type, histo_type)
+    if not safe_slice(sid):
+        return JSONResponse({"data": "Error: bad slice"})
+    try:
+        threshold = float(p.get("threshold", "0.5"))
+    except Exception:
+        return JSONResponse({"data": "Error: bad threshold"})
+    base = slice_dir(sid)
+    coord_path = os.path.join(base, "histo", "multi_region_spot_coords.csv")
+    weight_path = os.path.join(base, "histo", "multi_region_spot_weight.csv")
+    img_path = os.path.join(base, "cell", sid + "_contours.png")
+    if not (os.path.isfile(coord_path) and os.path.isfile(weight_path) and os.path.isfile(img_path)):
+        return JSONResponse({"data": "Error: missing histo inputs"})
+    coord = pd.read_csv(coord_path)
+    weight = pd.read_csv(weight_path)
+    if "spot" not in coord or "spot" not in weight or histo_type not in weight:
+        return JSONResponse({"data": "Error: bad histo columns"})
+    coord["spot"] = coord["spot"].astype(str)
+    weight["spot"] = weight["spot"].astype(str)
+    sel = weight[weight[histo_type] > threshold].copy()
+    if sel.empty:
+        return JSONResponse({"data": "Error: no spots above threshold"})
+    sc = coord[coord["spot"].isin(sel["spot"])].copy()
+    if sc.empty:
+        return JSONResponse({"data": "Error: no coords"})
+    xs = np.sort(coord["X"].dropna().unique())
+    if len(xs) < 2:
+        return JSONResponse({"data": "Error: bad X spacing"})
+    diffs = np.diff(xs)
+    diffs = diffs[diffs > 0]
+    if len(diffs) == 0:
+        return JSONResponse({"data": "Error: bad X spacing"})
+    half = float(diffs.min()) / 2.0
+    pts = sc[["X", "Y"]].to_numpy(dtype=float)
+    if len(pts) < 5:
+        return JSONResponse({"data": f"Error: only {len(pts)} spots"})
+    try:
+        from sklearn.cluster import HDBSCAN
+        labels = HDBSCAN(min_cluster_size=5).fit_predict(pts)
+    except Exception:
+        from sklearn.cluster import DBSCAN
+        labels = DBSCAN(eps=half * 2.5, min_samples=3).fit_predict(pts)
+    sc["cluster"] = labels
+    valid = [c for c in pd.Series(labels).value_counts().index if c != -1 and (labels == c).sum() >= 3]
+    if not valid:
+        return JSONResponse({"data": "Error: no valid clusters"})
+    ref = Image.open(img_path)
+    iw, ih = ref.size
+    img = Image.new("RGBA", (iw, ih), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    for cid in valid:
+        sub = sc[sc["cluster"] == cid]
+        corners = []
+        for _, row in sub.iterrows():
+            x, y = float(row["X"]), float(row["Y"])
+            corners.extend([(x - half, y - half), (x - half, y + half),
+                            (x + half, y - half), (x + half, y + half)])
+        try:
+            from scipy.spatial import ConvexHull
+            hull = ConvexHull(np.asarray(corners, dtype=float))
+            poly = [corners[i] for i in hull.vertices]
+        except Exception:
+            poly = [(sub["X"].min() - half, sub["Y"].min() - half),
+                    (sub["X"].max() + half, sub["Y"].min() - half),
+                    (sub["X"].max() + half, sub["Y"].max() + half),
+                    (sub["X"].min() - half, sub["Y"].max() + half)]
+        poly = [(min(max(x, 0), iw - 1), min(max(y, 0), ih - 1)) for x, y in poly]
+        draw.polygon(poly, outline=(255, 0, 0, 255), width=15)
+    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    out = os.path.join(base, f"three_histo_area_{ts}.zarr")
+    arr = np.transpose(np.array(img.convert("RGB")), (2, 0, 1))
+    try:
+        from vitessce.data_utils import rgb_img_to_ome_zarr
+        rgb_img_to_ome_zarr(arr, out, axes="cyx", chunks=(1, 256, 256), img_name="ROI")
+    except Exception as e:
+        return JSONResponse({"data": f"Error: {e}"})
+    # remove older generated overlays, keep the new one
+    for d in os.listdir(base):
+        if d.startswith("three_histo_area_") and d.endswith(".zarr") and d != os.path.basename(out):
+            shutil.rmtree(os.path.join(base, d), ignore_errors=True)
+    return JSONResponse({"data": json_text({"data": ts})})
+
+
+async def load_histobox(request):
+    p = await params(request)
+    return await run_in_threadpool(_load_histobox_sync, p)
+
+
+def _five_type_curve_payload(sid, start, end):
+    base = slice_dir(sid)
+    gz = os.path.join(base, "gene_daixiepathway", "output_adata.zarr")
+    if not os.path.isdir(gz):
+        return {"data": json_text({})}
+    g = zarr.open_group(gz, mode="r")
+    X = np.asarray(g["X"][:], dtype=np.float32)
+    xy = np.asarray(g["obsm"]["spatial"][:], dtype=float)
+    genes = [str(x) for x in g["var"]["_index"][:]]
+    n = min(X.shape[0], xy.shape[0])
+    end = min(max(end, start + 1), n)
+    sl = slice(start, end)
+
+    def dataset(features, values, default):
+        return {"features": features, "spots": [f"spot_{i}" for i in range(start, end)],
+                "default_selected": default, "values": values}
+
+    # genes: top-variance features, capped
+    var = X[:n].var(axis=0)
+    order = np.argsort(var)[::-1][:120]
+    exp_features = [genes[i] for i in order]
+    exp_vals = {genes[i]: X[sl, i].round(4).tolist() for i in order}
+    out = {"normal_distances": np.round(np.r_[0, np.cumsum(np.linalg.norm(np.diff(xy[sl], axis=0), axis=1))], 3).tolist(),
+           "exp_array": dataset(exp_features, exp_vals, exp_features[:3])}
+
+    # proteins
+    prot_csv = os.path.join(base, "MIF", "MIF_expression_dynamic_radius.csv")
+    if os.path.isfile(prot_csv):
+        d = pd.read_csv(prot_csv, index_col=0).reindex(columns=[f"spot_{i}" for i in range(n)])
+        pv = d.to_numpy(np.float32)
+        feats = [str(x) for x in d.index]
+        out["pro_array"] = dataset(feats, {f: pv[i, sl].round(4).tolist() for i, f in enumerate(feats)}, feats[:3])
+
+    # cell indicators: mean of cells assigned to each spot
+    txt = os.path.join(base, "cell", sid + "_measurements.txt")
+    if os.path.isfile(txt):
+        df = pd.read_csv(txt, sep="\t", low_memory=False)
+        metrics = _measurement_metrics(df)
+        if metrics:
+            from scipy.spatial import KDTree
+            cc = df[["Centroid X (pixels)", "Centroid Y (pixels)"]].to_numpy(float)
+            _, idx = KDTree(xy[:n]).query(cc, k=1)
+            vals = np.zeros((n, len(metrics)), dtype=np.float32)
+            counts = np.bincount(idx, minlength=n).astype(np.float64)
+            for j, m in enumerate(metrics):
+                v = pd.to_numeric(df[m], errors="coerce").fillna(0).to_numpy(float)
+                sums = np.bincount(idx, weights=v, minlength=n)
+                vals[:, j] = sums / np.maximum(counts, 1)
+            out["spot_mean_mat"] = dataset(metrics, {m: vals[sl, j].round(4).tolist() for j, m in enumerate(metrics)}, metrics[:3])
+
+    # metabolism pathways
+    pz = os.path.join(base, "gene_daixiepathway", "output_adata_pwy.zarr")
+    if os.path.isdir(pz):
+        pg = zarr.open_group(pz, mode="r")
+        P = np.asarray(pg["X"][:], dtype=np.float32)
+        pf = [str(x) for x in pg["var"]["_index"][:]]
+        if P.shape[0] >= end:
+            out["metabolism_array"] = dataset(pf, {f: P[sl, j].round(4).tolist() for j, f in enumerate(pf)}, pf[:3])
+
+    # mechanical pressure
+    lz = os.path.join(base, "lixue", "lixue.zarr")
+    if os.path.isdir(lz):
+        lg = zarr.open_group(lz, mode="r")
+        L = np.asarray(lg["X"][:], dtype=np.float32)
+        if L.shape[0] >= end:
+            lf = ["Average_pressure", "Gauss_pressure"][:L.shape[1]]
+            out["pressure_array"] = dataset(lf, {f: L[sl, j].round(4).tolist() for j, f in enumerate(lf)}, lf)
+
+    return {"data": json_text(out)}
+
+
+async def five_type_curve(request):
+    p = await params(request)
+    sid = p.get("slice", "")
+    if not safe_slice(sid):
+        return JSONResponse({"data": json_text({})})
+    try:
+        start = max(0, int(float(p.get("start", 0))))
+        end = int(float(p.get("end", start + 50)))
+    except Exception:
+        start, end = 0, 50
+    payload = await run_in_threadpool(_five_type_curve_payload, sid, start, end)
+    return JSONResponse(payload)
+
+
+def _spot_distinct_payload(sid, ids):
+    empty = {"data": json_text({"sigData": {}, "volcanoData": [], "compareScatterData": []}),
+             "deprodata": json_text({"code": 0, "data": {"pointsAll": []}})}
+    if not safe_slice(sid) or len(ids) < 2:
+        return empty
+    gz = zarr_path(sid, "gene_daixiepathway", "output_adata.zarr")
+    try:
+        g = zarr.open_group(gz, mode="r")
+        X = np.asarray(g["X"][:], dtype=np.float32)
+        genes = [str(x) for x in g["var"]["_index"][:]]
+    except Exception:
+        return empty
+    n = X.shape[0]
+    ids = [i for i in ids if 0 <= i < n]
+    if len(ids) < 2 or len(ids) >= n:
+        return empty
+    mask = np.zeros(n, dtype=bool); mask[ids] = True
+    a, b = X[mask], X[~mask]
+    keep = np.argsort(X.var(axis=0))[::-1][:2000]
+    from scipy.stats import ttest_ind
+    ma, mb = a[:, keep].mean(axis=0), b[:, keep].mean(axis=0)
+    logfc = np.log2((ma + 1e-6) / (mb + 1e-6))
+    try:
+        pv = ttest_ind(a[:, keep], b[:, keep], axis=0, equal_var=False).pvalue
+    except Exception:
+        pv = np.ones(len(keep))
+    pv = np.nan_to_num(pv, nan=1.0, posinf=1.0, neginf=1.0)
+    q = np.asarray(_bh(pv.tolist()))
+    sig = (q < 0.05) & (np.abs(logfc) > 0.25)
+    volcano = [{"_row": genes[i], "logFC": round(float(lf), 4),
+                "p_val": round(float(-np.log10(max(float(qq), 1e-300))), 4),
+                "pvalue": float(qq), "sig": "Sig" if bool(ss) else "Not"}
+               for i, lf, qq, ss in zip(keep, logfc, q, sig)]
+    sigdata = {"n_sig": int(sig.sum()), "n_up": int(((logfc > 0) & sig).sum()),
+               "n_down": int(((logfc < 0) & sig).sum())}
+    scatter = [{"gene": v["_row"], "logFC": v["logFC"], "pvalue": v["pvalue"]} for v in volcano[:500]]
+    return {"data": json_text({"sigData": sigdata, "volcanoData": volcano,
+                               "compareScatterData": scatter}),
+            "deprodata": json_text({"code": 0, "data": {"pointsAll": []}})}
+
+
+async def spot_distinct(request):
+    p = await params(request)
+    sid = p.get("sliceid", "")
+    try:
+        ids = [int(float(x)) for x in json.loads(p.get("taridsjson", "[]"))]
+    except Exception:
+        ids = []
+    payload = await run_in_threadpool(_spot_distinct_payload, sid, ids)
+    return JSONResponse(payload)
+
+
+async def go_analysis(request):
+    return JSONResponse({"data": "[]"})
+
+
+async def survival_analysis(request):
+    return JSONResponse({"status": "completed"})
+
+
+async def check_survival(request):
+    return JSONResponse({"status": "failed", "message": "survival analysis is not available for a non-TCGA slide"})
+
+
+async def boxplot_analysis(request):
+    return JSONResponse({"data": "[]"})
+
+
+async def procellcor_analysis(request):
+    return JSONResponse({"data": json_text({"data": []})})
+
+
+async def cancel_task(request):
+    return JSONResponse({"ok": True})
+
+
+async def download_slice(request):
+    sid = request.query_params.get("slice", "")
+    if not safe_slice(sid):
+        return Response("bad slice", status_code=400)
+    base = slice_dir(sid)
+    if not os.path.isdir(base):
+        return Response("not found", status_code=404)
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED, allowZip64=True) as zf:
+        for root, dirs, files in os.walk(base):
+            for f in files:
+                full = os.path.join(root, f)
+                zf.write(full, os.path.relpath(full, base))
+    buf.seek(0)
+    return StreamingResponse(buf, media_type="application/zip",
+                             headers={"Content-Disposition": f'attachment; filename="{sid}.zip"'})
+
+
+async def root_thumb(request):
+    """Serve root-level preview thumbnails (suolv/suolve/zhushi_suolv)."""
+    p = request.url.path
+    for kind in ("zhushi_suolv", "suolve", "suolv"):
+        prefix = f"/{kind}/" if kind == "zhushi_suolv" else f"/data/{kind}/"
+        if p.startswith(prefix):
+            rel = p[len(prefix):]
+            break
+    else:
+        return JSONResponse({"error": "not found"}, status_code=404)
+    parts = [x for x in rel.split("/") if x not in ("", ".", "..")]
+    if not parts:
+        return JSONResponse({"error": "not found"}, status_code=404)
+    base = os.path.join(ARGS.meta_root, kind)
+    full = os.path.abspath(os.path.join(base, *parts))
+    if full.startswith(os.path.abspath(base) + os.sep) and os.path.isfile(full):
+        return FileResponse(full)
+    # Fall back to the bundled frontend assets (demo thumbnail) when the run has none.
+    alt = os.path.abspath(os.path.join(ARGS.frontend, p.lstrip("/")))
+    froot = os.path.abspath(ARGS.frontend)
+    if alt.startswith(froot + os.sep) and os.path.isfile(alt):
+        return FileResponse(alt)
+    return JSONResponse({"error": "not found"}, status_code=404)
+
+
+def app_factory():
+    routes = [
+        Route("/healthz", health),
+        Route("/readyz", ready),
+        Route("/api/config", config),
+        Route("/api/slices", api_slices),
+        Route("/api/protein_thumbnail", api_protein_thumbnail),
+        Route("/module", module_page),
+        Route("/", homepage),
+        Route("/GetSpotsinfo.action", get_spotsinfo, methods=["POST"]),
+        Route("/StatisticBoxplot.action", statistic_boxplot, methods=["POST"]),
+        Route("/LoadHistoBoxAnalysis.action", load_histobox, methods=["POST"]),
+        Route("/FiveTypecurveAnalysis.action", five_type_curve, methods=["POST"]),
+        Route("/SpotDistinctAnalysis.action", spot_distinct, methods=["POST"]),
+        Route("/GoAnalysis.action", go_analysis, methods=["POST"]),
+        Route("/SurvivalAnalysis.action", survival_analysis, methods=["POST"]),
+        Route("/CheckSurvivalStatus.action", check_survival, methods=["POST"]),
+        Route("/BoxplotAnalysis.action", boxplot_analysis, methods=["POST"]),
+        Route("/ProCellCorAnalysis.action", procellcor_analysis, methods=["POST"]),
+        Route("/cancelTask.action", cancel_task, methods=["POST"]),
+        Route("/downloadSlice.action", download_slice, methods=["GET"]),
+        Route("/zhushi_suolv/{path:path}", root_thumb, methods=["GET"]),
+        Route("/data/suolve/{path:path}", root_thumb, methods=["GET"]),
+        Route("/data/suolv/{path:path}", root_thumb, methods=["GET"]),
+        Mount("/HistoVirOmics", app=StaticFiles(directory=ARGS.root, html=False, follow_symlink=True)),
+        Mount("/", app=StaticFiles(directory=ARGS.frontend, html=True, follow_symlink=True)),
+    ]
+    middleware = [
+        Middleware(CacheHeadersMiddleware),
+        Middleware(SelectiveGZipMiddleware, minimum_size=1024, compresslevel=6),
+    ]
+    return Starlette(routes=routes, middleware=middleware)
+
+
+def main():
+    global ARGS
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--frontend", required=True)
+    ap.add_argument("--root", required=True, help="slice root containing <slice>/...")
+    ap.add_argument("--meta-root", default=None, help="root containing sample_gene/sample_drug")
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=8060)
+    ARGS = ap.parse_args()
+    ARGS.frontend = os.path.abspath(ARGS.frontend)
+    ARGS.root = os.path.abspath(ARGS.root)
+    ARGS.meta_root = os.path.abspath(ARGS.meta_root or ARGS.root)
+    # Warm the sample-catalogue availability in the background so the first
+    # samples.html visitor does not wait for thousands of cold filesystem stats.
+    try:
+        names = _slice_ids()
+        if len(names) > 200:
+            SLICES_CACHE["warming"] = True
+            threading.Thread(target=_warm_slices_cache, args=(names,), daemon=True).start()
+    except Exception:
+        pass
+    import uvicorn
+    uvicorn.run(app_factory(), host=ARGS.host, port=ARGS.port, log_level="info")
+
+
+if __name__ == "__main__":
+    main()

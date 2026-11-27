@@ -1,0 +1,92 @@
+# HistoVirOmics one-slide skill
+
+Run the HistoVirOmics pipeline on one H&E slide and open the same linked analysis interface locally.
+
+## What it does
+
+Given one H&E slide (`.tif`/`.tiff`; `.svs` needs conversion to TIFF first), the skill:
+
+1. installs a user-space Python 3.10 via uv when needed, creates the core and model venvs, fetches pinned STPath/ROSIE source code, installs a portable QuPath, and downloads model weights after license acceptance;
+2. runs tissue cropping, STPath, ROSIE, QuPath segmentation, AUCell pathway scoring, H&E texture clustering, mechanical stress, gene–protein coupling, Moran's I, density contours, ROI weights, and zarr/thumbnail conversion;
+3. verifies every artifact;
+4. starts a local server that serves the HistoVirOmics frontend and the generated slice with HTTP Range support;
+5. prints the local URL and a verification report.
+
+Tier B stages (Loki annotation and real S2Omics/UNI clustering) are tracked
+separately in `tests/ACCEPTANCE.md` and are not claimed as complete by the
+Tier A acceptance run; the Wasserstein stores are part of Tier A.
+
+## Install
+
+Primary (marketplace):
+
+```bash
+claude plugin marketplace add Xuyjlab-codecenter/HistoVirOmics-skill
+claude plugin install histoviriomics@histoviriomics
+```
+
+Fallback (skills directory), after cloning anywhere:
+
+```bash
+git clone --depth 1 https://github.com/Xuyjlab-codecenter/HistoVirOmics-skill.git ~/histoviriomics-skill
+mkdir -p ~/.claude/skills
+ln -s ~/histoviriomics-skill/skills/run ~/.claude/skills/histoviriomics
+```
+
+Then in a Claude Code session:
+
+```text
+/histoviriomics:run /path/to/slide.tif
+```
+
+The first run asks before downloading more than 1 GB. Durable state lives in `${CLAUDE_PLUGIN_DATA}` (plugin) or `${XDG_DATA_HOME:-~/.local/share}/histoviriomics` (skills-dir fallback), never in the plugin directory.
+
+## Requirements
+
+- Linux x86_64 (tested) or macOS arm64 (best effort; the automatic QuPath bundle is Linux-only)
+- Python 3.10+; if missing, `bootstrap.sh --install-python` installs a user-space Python 3.10 via uv (no sudo)
+- NVIDIA GPU strongly recommended (STPath/ROSIE); CPU fallback is supported but slow
+- ~40 GB free disk for the smoke profile, ~90 GB for full
+- `git`, `curl` or `wget`, and `tar` for the user-space downloads
+- Java/Node/R are not required for the Tier A path (QuPath bundles its JRE; AUCell has a Python implementation)
+
+Model weights are downloaded from their official sources and keep their original licenses. They are not bundled in this repository. `bootstrap.sh --weights-source <dir>` reuses a pre-populated `<dir>/<model>/<file>` cache offline.
+
+## From zero
+
+On a machine with no Python/QuPath/model checkout (user-space, no sudo):
+
+```bash
+DATA="${CLAUDE_PLUGIN_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/histoviriomics}"
+bash skills/run/scripts/bootstrap.sh --install --with-all --data-dir "$DATA" --json
+bash skills/run/scripts/bootstrap.sh --install --with-weights --accept-license --data-dir "$DATA" --json
+```
+
+The first command installs Python 3.10 (via uv), the core and model venvs, pinned STPath/ROSIE sources, and QuPath. The second downloads licensed weights; gated ROSIE/GigaPath weights need `HF_TOKEN` and license acceptance. On a CPU-only host the installer selects the small CPU torch wheel automatically; override with `HISTOVIRIOMICS_TORCH_INDEX_URL` if needed. Run `bootstrap.sh --check --json` afterwards and require `"ready": true` before `run_slide.sh`. Existing checkouts can be reused by setting `HISTOVIRIOMICS_STPATH_SRC` / `HISTOVIRIOMICS_ROSIE_SRC` (and `HISTOVIRIOMICS_QUPATH` for QuPath) instead of downloading.
+
+## Repository layout
+
+```text
+.claude-plugin/          plugin + marketplace manifests
+skills/run/SKILL.md      the agent-facing contract
+skills/run/scripts/      bootstrap.sh, install_python.sh, fetch_sources.sh,
+                         fetch_qupath.sh, run_slide.sh, verify.sh, serve.sh
+skills/run/assets/       core/model requirements, source/QuPath/model locks,
+                         STPath gene vocabulary
+skills/run/references/   pipeline.md, ui-contract.md, troubleshooting.md
+pipeline/                portable wrappers around the original HistoVirOmics scripts
+frontend/                trimmed WebContent + JSP→HTML conversion
+backend/                 Starlette compatibility server for the .action endpoints
+docker/                  optional from-zero container recipe
+docs/                    zero-environment install notes
+evals/                   plugin eval case
+tests/                   ACCEPTANCE.md (acceptance contract)
+```
+
+## Acceptance
+
+The published acceptance contract is `tests/ACCEPTANCE.md`. It must be run by an independent agent with a fresh context and a fresh `HOME`; a *from-zero* claim additionally requires a fresh container/VM or the `docker/` recipe, because fresh HOME does not remove host Python/QuPath/model sources. The agent records a PASS/FAIL table with one evidence path per row and does not read the implementation before running the checklist.
+
+## License
+
+Skill code: MIT. Model weights, QuPath, and the HistoVirOmics frontend retain their original licenses; see `THIRD_PARTY_LICENSES.md`.

@@ -1,0 +1,80 @@
+# Local UI contract
+
+The local server must reproduce the production `module.html?slice=<id>` interface with the same Vitessce bundle and the same `.action` response shapes.
+
+## Routes
+
+| Route | Serves |
+|---|---|
+| `/`, `/home.html`, `/module.html`, `/analysis.html`, `/download.html`, `/help.html` | converted static HTML |
+| `/css/*`, `/js/*`, `/plugins/*`, `/favicon.ico` | `frontend/` |
+| `/data/*` | `frontend/data/` (global CSV/static/thumbnail) |
+| `/HistoVirOmics/*` | `$RUN/HistoVirOmics/` with HTTP Range/206 and correct MIME |
+| `/zhushi_suolv/*` | `$RUN/zhushi_suolv/` |
+| `POST /GetSpotsinfo.action` etc. | compatibility backend |
+
+MIME requirements: `.mjs` and `.js` as JavaScript; `.zarr` metadata/chunks as `application/octet-stream`; OME-Zarr multiscale `0..4` readable; Range requests must return 206.
+
+## Per-slice data
+
+```
+<slice>/
+  HE/<slice>.zarr
+  MIF/<slice>_ROSIE.ome.zarr
+  MIF/MIF_expression_dynamic_radius.csv
+  MIF/all_proteins_moran.csv
+  protein_png/<50 names>.png
+  cell/output_adata.zarr
+  cell/cell_contours.zarr
+  cell/<slice>_measurements.txt
+  cell/<slice>_contours.png
+  cell/grid_{64,128,256}/<slice>_contour_2d.zarr
+  cell/grid_{64,128,256}/<slice>_3d_interactive.html
+  cluster/<slice>.zarr
+  cluster/{5,8,12,15}.zarr
+  gene_daixiepathway/output_adata.zarr
+  gene_daixiepathway/output_adata_pwy.zarr
+  gene_daixiepathway/top25_moran_genes.csv
+  geneXprotein/gene_protein_correlations.zarr
+  geneXprotein/gene_protein_correlations_{0.1,0.3,0.5,0.7}.zarr
+  geneXprotein_wa/...
+  lixue/lixue.zarr + 3D HTML + scores CSV
+  lixue_wa/lixue.zarr + 3D HTML + scores CSV
+  histo/multi_region_spot_{coords,weight}.csv
+  three_histo_area_<timestamp>.zarr   (writable, generated)
+```
+
+## Actions
+
+| Action | Request | Response |
+|---|---|---|
+| `GetSpotsinfo` | `sliceid` | `{data:"<[{x,y}]>", patientInfo:"<[{mutation_status,...},{drug_status,...}]>"}` |
+| `StatisticBoxplot` | `slice` | `{data:"<{data:{cluster5,cluster8,cluster12,cluster15}}>"}`; each cluster has `metric_names`, `echarts_series`, `outliers_series`, `test_results` |
+| `LoadHistoBoxAnalysis` | `histo_type, threshold, slice_name` | `{data:"<{data:'<timestamp>'}>"}`; writes `three_histo_area_<timestamp>.zarr` |
+| `FiveTypecurveAnalysis` | `slice, start, end` | `{data:"<{normal_distances, exp_array, pro_array, spot_mean_mat, metabolism_array, pressure_array}>"}` |
+| `SpotDistinctAnalysis` | `taskId, sliceid, taridsjson` | `{data:"<{sigData,volcanoData,compareScatterData}>", deprodata:"<{code:0,data:{pointsAll:[]}}>"}` |
+| `GoAnalysis` | `taskId, geneJson` | `{data:"<[{ID,Description,pvalue,p.adjust,geneID,Count,type}]>"}` |
+| `SurvivalAnalysis` | `taskId, tcga_cancer, geneJson` | ack; async job |
+| `CheckSurvivalStatus` | `taskId` | `{status:"running|completed|failed", data:<...>}` |
+| `BoxplotAnalysis` | `taskId, sliceid, cellJson` | `{data:"<[9 objects {cellValues,otherValues,p_value}]>"}` |
+| `ProCellCorAnalysis` | `taskId, slice, spotRadius, spot` | `{data:"<{data:[{x,y,p_value,correlation,xName,yName,significant}]}>"}` |
+| `cancelTask` | `taskId` | any ack |
+| `downloadSlice` | `slice` | binary archive |
+
+## Frontend conversion
+
+- Remove the JSP page directive.
+- Replace `${pageContext.request.contextPath}` with `""`.
+- Rewrite `.jsp` links to `.html`.
+- Remove Matomo blocks (offline).
+- Patch `js/moduleconfig.js`:
+  `const base_sourceport = (window.__HV_ORIGIN__ || (location.origin + "/"));`
+- Keep the custom Vitessce bundle and its load order. The bundle calls the global `SpotDistinctAnalysis(o)` on lasso selection; provide a no-op stub if the action is not implemented.
+
+## Known frontend traps
+
+- `plugins/vitessce/dist/vitessce-local.es.js` imports sibling `.mjs` chunks; the server must serve `.mjs` as JavaScript.
+- `base_dir` is derived from `base_sourceport`; if the app and data are on different origins, patch it or set `window.__HV_ORIGIN__`.
+- `cell/<slice>_measurements.txt` is ~27 MB and is fetched at boot with retries; a missing file leaves Statistics partially blank but does not block the Vitessce views.
+- `data/suolve/<slice>.png` is loaded by the czload animation; generate it.
+- `three_histo_area_*.zarr` is generated on demand and must be writable/served from the same URL tree.

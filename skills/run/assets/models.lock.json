@@ -1,0 +1,99 @@
+{
+  "schema": "histoviriomics-models/1",
+  "models": [
+    {
+      "name": "gigapath",
+      "repo": "prov-gigapath/prov-gigapath",
+      "files": [
+        "pytorch_model.bin"
+      ],
+      "bytes": 4540023137,
+      "license": "Prov-GigaPath model terms (Hugging Face)",
+      "gated": false,
+      "terms": true,
+      "url": "https://huggingface.co/prov-gigapath/prov-gigapath",
+      "sha256": {
+        "pytorch_model.bin": "877947214318afa9e011754b74bbc3894a1f480a253afc7bc8045b8321dedd63"
+      }
+    },
+    {
+      "name": "stpath",
+      "repo": "tlhuang/STPath",
+      "files": [
+        "stfm.pth"
+      ],
+      "bytes": 196728540,
+      "license": "No LICENSE file in upstream repository; confirm before redistribution",
+      "gated": false,
+      "terms": false,
+      "url": "https://huggingface.co/tlhuang/STPath",
+      "sha256": {
+        "stfm.pth": "03d49af98103c22eaee064632a366ad6ba2c1e627adcf47e00b13746a3b348fe"
+      }
+    },
+    {
+      "name": "rosie",
+      "repo": "ericwu09/ROSIE",
+      "files": [
+        "best_model_single.pth"
+      ],
+      "bytes": 594352653,
+      "license": "CC BY-NC 4.0 (README says MIT; LICENSE is non-commercial)",
+      "gated": true,
+      "terms": true,
+      "url": "https://huggingface.co/ericwu09/ROSIE",
+      "sha256": {
+        "best_model_single.pth": "b903666842e0a8a4f7b57616f86a56ba8cd0a205ab5aa411c8a3e6a2bde6a7f6"
+      }
+    },
+    {
+      "name": "loki",
+      "repo": "WangGuangyuLab/Loki",
+      "files": [
+        "checkpoint.pt"
+      ],
+      "bytes": 7662370634,
+      "license": "BSD-3-Clause, non-commercial academic use",
+      "gated": false,
+      "terms": true,
+      "url": "https://huggingface.co/WangGuangyuLab/Loki",
+      "sha256": {
+        "checkpoint.pt": "fc38e84f8b6f916cce87650cc096ebe6ad5cfa648a53a9a82e99fd231ca2f042"
+      }
+    },
+    {
+      "name": "minilm",
+      "repo": "sentence-transformers/all-MiniLM-L6-v2",
+      "files": [
+        "config.json",
+        "model.safetensors",
+        "tokenizer.json"
+      ],
+      "bytes": 90000000,
+      "license": "Apache-2.0",
+      "gated": false,
+      "terms": false,
+      "url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2",
+      "sha256": {
+        "config.json": "953f9c0d463486b10a6871cc2fd59f223b2c70184f49815e7efbcab5d8908b41",
+        "model.safetensors": "53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db",
+        "tokenizer.json": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037"
+      }
+    },
+    {
+      "name": "uni",
+      "repo": "MahmoodLab/UNI",
+      "files": [
+        "pytorch_model.bin"
+      ],
+      "bytes": 1200000000,
+      "license": "Gated, non-commercial academic use",
+      "gated": true,
+      "terms": true,
+      "url": "https://huggingface.co/MahmoodLab/UNI",
+      "sha256": {
+        "pytorch_model.bin": "56ef09b44a25dc5c7eedc55551b3d47bcd17659a7a33837cf9abc9ec4e2ffb40"
+      }
+    }
+  ]
+}

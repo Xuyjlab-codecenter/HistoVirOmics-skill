@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HistoVirOmics samples</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="stylesheet" href="css/reset.css">
+    <link rel="stylesheet" href="css/home.css">
+    <style>
+        body {
+            background: #f4f5f2;
+            color: #222;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        #samplesHeader {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            padding: 16px 32px;
+            background: #fff;
+            border-bottom: 1px solid #d7d9d3;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        #samplesHeader h1 {
+            font-size: 22px;
+            font-weight: 700;
+            color: #2f5d3a;
+            margin: 0;
+        }
+
+        #samplesHeader a {
+            color: #3c6445;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        #samplesHeader a:hover {
+            text-decoration: underline;
+        }
+
+        #samplesMain {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 18px 24px 48px;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .controls input,
+        .controls select {
+            padding: 7px 10px;
+            border: 1px solid #b9bdb4;
+            border-radius: 6px;
+            font-size: 14px;
+            background: #fff;
+        }
+
+        #sampleSearch {
+            flex: 1 1 320px;
+            min-width: 240px;
+        }
+
+        #samplesMeta {
+            color: #555;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+
+        #sampleTableWrap {
+            background: #fff;
+            border: 1px solid #d7d9d3;
+            border-radius: 8px;
+            overflow: auto;
+        }
+
+        table.samples {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        table.samples th,
+        table.samples td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #eceee8;
+            text-align: left;
+            vertical-align: middle;
+        }
+
+        table.samples th {
+            position: sticky;
+            top: 0;
+            background: #eef1ea;
+            font-weight: 700;
+            z-index: 2;
+        }
+
+        table.samples tr:hover td {
+            background: #f7faf5;
+        }
+
+        .thumb {
+            width: 84px;
+            height: 56px;
+            object-fit: cover;
+            border-radius: 4px;
+            background: #ddd;
+            display: block;
+        }
+
+        .mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12px;
+            word-break: break-all;
+        }
+
+        .badges span {
+            display: inline-block;
+            padding: 1px 5px;
+            margin: 1px 2px;
+            border-radius: 3px;
+            background: #e3ecd9;
+            color: #2f5d3a;
+            font-size: 11px;
+        }
+
+        .badges span.missing {
+            background: #f0f0f0;
+            color: #999;
+        }
+
+        .row-actions {
+            white-space: nowrap;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 5px;
+            border: 1px solid #3c6445;
+            background: #3c6445;
+            color: #fff;
+            text-decoration: none;
+            font-size: 12px;
+            cursor: pointer;
+            margin-right: 4px;
+        }
+
+        .btn.secondary {
+            background: #fff;
+            color: #3c6445;
+        }
+
+        .btn:hover {
+            filter: brightness(1.08);
+        }
+
+        .pager {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 12px;
+            font-size: 13px;
+        }
+
+        .pager button {
+            padding: 5px 12px;
+            border: 1px solid #b9bdb4;
+            background: #fff;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .pager button:disabled {
+            opacity: 0.4;
+            cursor: default;
+        }
+
+        #samplesError {
+            color: #a33;
+            margin: 10px 0;
+            font-size: 13px;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="samplesHeader">
+        <h1>HistoVirOmics samples</h1>
+        <a href="home.html">Home</a>
+        <a href="home.html#HisVOExplorer">Viewer demo</a>
+        <a href="download.html">Download</a>
+        <a href="help.html">Help</a>
+    </div>
+
+    <div id="samplesMain">
+        <div class="controls">
+            <input id="sampleSearch" type="search" placeholder="Search by sample ID, primary site, disease, or source...">
+            <select id="siteFilter"><option value="">All primary sites</option></select>
+            <select id="availabilityFilter">
+                <option value="">All samples</option>
+                <option value="mif">Has MIF / proteomics</option>
+                <option value="gene">Has spatial transcriptomics</option>
+                <option value="cell">Has cell segmentation</option>
+            </select>
+            <button class="btn secondary" id="clearFilters" type="button">Clear</button>
+        </div>
+        <div id="samplesMeta">Loading sample catalogue...</div>
+        <div id="samplesError"></div>
+        <div id="sampleTableWrap">
+            <table class="samples">
+                <thead>
+                    <tr>
+                        <th style="width:100px">Preview</th>
+                        <th>Sample</th>
+                        <th>Primary site</th>
+                        <th>Disease / source</th>
+                        <th>Available data</th>
+                        <th style="width:190px">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="sampleRows"></tbody>
+            </table>
+        </div>
+        <div class="pager">
+            <span id="pageInfo"></span>
+            <button id="prevPage" type="button">Previous</button>
+            <button id="nextPage" type="button">Next</button>
+        </div>
+    </div>
+
+    <script src="js/samples.js"></script>
+</body>
+
+</html>

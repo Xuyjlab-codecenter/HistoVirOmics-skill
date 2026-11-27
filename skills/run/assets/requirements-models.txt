@@ -1,0 +1,12 @@
+# Tier A model runtime (STPath + ROSIE).
+# Installed by: bootstrap.sh --install --with-models
+# The matching core requirements are installed into the same venv.
+torch==2.3.1
+torchvision==0.18.1
+timm==1.0.28
+torch-geometric==2.6.1
+einops>=0.8,<0.9
+transformers>=4.40,<5
+scikit-image>=0.22,<0.26
+wandb>=0.17
+fastparquet>=2024.2

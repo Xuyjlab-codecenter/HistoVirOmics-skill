@@ -1,0 +1,23 @@
+{
+  "schema": "histoviriomics-sources/1",
+  "sources": [
+    {
+      "name": "STPath-main",
+      "tier": "A",
+      "repo": "https://github.com/Graph-and-Geometric-Learning/STPath.git",
+      "commit": "3b10e6d67ad72e06b2291e2ca2ab801b2c0c511c",
+      "license": "see repository",
+      "required": true,
+      "archive": "https://github.com/Graph-and-Geometric-Learning/STPath/archive/3b10e6d67ad72e06b2291e2ca2ab801b2c0c511c.tar.gz",
+      "archive_sha256": "4243c01143876b5682e6613c5be7cc6333a3abe1d48b562af2eb5ee49959ceae"
+    },
+    {
+      "name": "rosie-main",
+      "tier": "A",
+      "repo": "https://gitlab.com/enable-medicine-public/rosie.git",
+      "commit": "0477e5f245a1416d8467377f04ce74df6e5aa192",
+      "license": "CC BY-NC 4.0",
+      "required": true
+    }
+  ]
+}

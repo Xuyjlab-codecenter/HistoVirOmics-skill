@@ -1,0 +1,23 @@
+    html,
+    #Htplay body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      width: 300px;
+    }
+
+    .js-plotly-plot .plotly .modebar {
+      left: 0px !important;
+    }
+
+    #scene {
+      left: -115px !important;
+      top: -90px !important;
+    }
+
+    #scene canvas {
+      top: -135px !important;
+      left: -240px !important;
+      scale: 0.8;
+      transform: scaleX(-1) !important; /*horizontal flip*/
+    }

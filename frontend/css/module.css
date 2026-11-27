@@ -1,0 +1,2217 @@
+/* main start */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html,
+body {
+    background-color: #333333;
+}
+
+iframe {
+    border: none !important;
+}
+
+#root,
+#root1,
+#root2,
+#root3,
+#root4,
+#root5 {
+    width: 100%;
+    height: 100%;
+    background-color: #333;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    opacity: 0;
+    visibility: hidden;
+}
+
+#root.activate,
+#root1.activate,
+#root2.activate,
+#root3.activate,
+#root4.activate,
+#root5.activate {
+    opacity: 1;
+    visibility: visible;
+}
+
+/*
+* Text selection prohibited
+*/
+#tra_SE_btn,
+#elevator,
+#histoSquireContainer,
+#lixuePreScoreSwitch_container {
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+#Htplay,
+#Lixueplay {
+    width: 300px;
+    height: 350px;
+    border-radius: 15px;
+    background-color: transparent;
+    position: absolute;
+    top: 130px;
+    left: 20px;
+    z-index: 3;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease-in-out;
+}
+
+#Lixueplay {
+    left: auto;
+    right: 490px;
+}
+
+#Lixueplay.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+#Lixueplay.move {
+    right: 345px;
+}
+
+.lxplay {
+    width: 100%;
+    height: 100%;
+    display: none;
+}
+
+.lxplay.active {
+    display: block;
+}
+
+#rootcontainer {
+    width: 100%;
+    height: 945px;
+    position: relative;
+    overflow: hidden;
+}
+
+/* LiXue Score Stereoscopic Diagram Switch, Organization Box Selection */
+#lixuePreScoreSwitch_container,
+#histoSquireContainer {
+    border-radius: 10px;
+    background-color: #B9B9B9;
+    transition: all 0.2s ease-in-out;
+    position: absolute;
+    top: 50px;
+    left: 143px;
+    z-index: 3;
+    opacity: 1;
+    color: black;
+    overflow: hidden;
+}
+
+#histoSquireContainer {
+    border: 2px solid black;
+    box-shadow: 0 0 6px white;
+}
+
+#lixuePreScoreSwitch_container {
+    left: 263px;
+    width: 100px;
+    height: 36px;
+    line-height: 36px;
+    text-align: center;
+    overflow: hidden;
+}
+
+#lixuePreScoreSwitch_container #pressureBox_container {
+    width: 100%;
+    height: 45px;
+    display: flex;
+    justify-content: space-evenly;
+}
+
+.pressureBox {
+    width: 48%;
+    height: 100%;
+    line-height: 45px;
+    border: 1px solid #44444461;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+#lixuePreScoreSwitch_container.activate {
+    width: 260px;
+    height: 80px;
+}
+
+#lixuePreScoreSwitch {
+    cursor: pointer;
+}
+
+#lixuePreScoreSwitch:hover {
+    color: rgba(255, 255, 255, 0.35);
+}
+
+#lixuePreScoreSwitch:active {
+    transform: scale(0.96);
+}
+
+#lixuePreScoreSwitch_container .pressureBox:active {
+    transform: scale(0.96);
+    background-color: #999;
+}
+
+#lixuePreScoreSwitch_container.active {
+    left: 351px;
+}
+
+#histo {
+    width: 110px;
+    height: 32px;
+    line-height: 32px;
+    text-align: center;
+    font-weight: bold;
+    cursor: pointer;
+    transition: width 0.2s ease-in-out;
+}
+
+#histo:hover {
+    color: white;
+    opacity: 0.35;
+}
+
+#histo.active {
+    width: 200px;
+}
+
+#square {
+    width: 50px;
+    height: 0;
+    background-color: #999;
+    opacity: 0;
+    overflow: hidden;
+    transition: all 0.3s ease-in-out, opacity 0.3s ease-in-out;
+}
+
+#square.active {
+    width: 200px;
+    height: 130px;
+    opacity: 1;
+}
+
+#square.act {
+    height: 210px;
+}
+
+#suqare>div:first-child {
+    margin: 10px 0;
+}
+
+#threshold {
+    margin: 0 12px 5px 12px;
+    width: 87%;
+    height: 22px;
+    padding: 8px 12px;
+    border-radius: 4px;
+    border: 1px solid #444;
+    transition: 0.2s;
+    outline: none;
+    border-color: #ddd;
+}
+
+.tisselc {
+    display: flex;
+    justify-content: space-around;
+}
+
+.tisselc:hover {
+    cursor: pointer;
+}
+
+.icon {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+}
+
+.icon-xiala {
+    color: #6f6d6d;
+}
+
+.icon-xiala.active {
+    transform: rotate(180deg)
+}
+
+.tissues {
+    text-align: center;
+    margin-top: 10px;
+    display: none;
+}
+
+.tissues:hover {
+    cursor: pointer;
+    background-color: #888;
+}
+
+.tisselc+.tissues {
+    margin-top: 0;
+}
+
+.tissues.active {
+    display: block;
+}
+
+/* Organizational Box Selection end*/
+
+/* elevator */
+#elevator {
+    position: absolute;
+    top: 400px;
+    left: 0;
+    width: 100px;
+    height: 280px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border-top-right-radius: 35px;
+    border-bottom-right-radius: 35px;
+    background-color: #3E3E3E;
+    z-index: 3;
+}
+
+#elevator>div {
+    width: 100%;
+    color: white;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#elevator>div.active {
+    background-color: #ffffffa3;
+    color: black;
+}
+
+/* elevator end */
+
+/* loading style 2 container*/
+#waitloading_container {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    display: none;
+    z-index: 999;
+}
+
+#waitloading_container.active {
+    display: block;
+}
+
+/* pathway_description area */
+#pwy_descripContainer {
+    position: absolute;
+    bottom: 3%;
+    right: 26%;
+    width: 15%;
+    height: 30%;
+    z-index: 3;
+    font-size: 18px;
+    color: white;
+    padding: 0 8px;
+    background: #4B4A4A;
+    border-radius: 5px;
+    overflow-y: scroll;
+    display: none;
+}
+
+#pwy_descripContainer.active {
+    display: block;
+}
+
+#pwy_descripContainer #pwy_name {
+    text-align: center;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+#pwy_descripContainer #pwy_description {
+    text-justify: inter-character;
+    color: #ffffffa6;
+    font-size: 16px;
+    text-indent: 2em;
+    line-height: 1.5;
+    text-align: justify;
+}
+
+/* analysisArea */
+#analysisArea {
+    width: 100%;
+    height: 102vh;
+    display: flex;
+    background-color: #333333;
+    padding-top: 20px;
+    padding-left: 15px;
+}
+
+#sliceInfo {
+    width: 24%;
+    height: 100%;
+    color: white;
+    background-color: #242424;
+    padding: 0 8px;
+    overflow: hidden;
+}
+
+#sliceTitle {
+    margin: 25px 0;
+    display: flex;
+    justify-content: space-between;
+}
+
+#analysisArea .subtitle {
+    font-size: 22px;
+    font-weight: bold;
+}
+
+#sample_name {
+    font-size: 15px;
+    font-weight: bold;
+}
+
+#info_p1 .sliceInfo_line {
+    height: 70px;
+}
+
+#info_p2 .sliceInfo_line {
+    height: 50px;
+}
+
+.sliceInfo_line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: #99999912 1px solid;
+}
+
+#info_p2 .sliceInfo_line:last-child {
+    border-bottom: none;
+}
+
+#gene_mutation,
+#drug_history {
+    margin-top: 20px;
+    padding-top: 10px;
+    border-top: 2px solid #99999991;
+}
+
+#gene_mutation .sliceInfo_line:first-child,
+#drug_history .sliceInfo_line:first-child {
+    margin-bottom: 10px;
+    border-bottom: 0;
+}
+
+#gene_mutation .sliceInfo_line,
+#drug_history .sliceInfo_line {
+    line-height: 35px;
+}
+
+#gene_mutation {
+    max-height: 150px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    /* hide scrollbar */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+#gene_mutation::-webkit-scrollbar {
+    display: none;
+}
+
+#drug_history {
+    max-height: 150px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    /* hide scrollbar */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+#drug_history::-webkit-scrollbar {
+    display: none;
+}
+
+.line_left,
+.line_right {
+    overflow-wrap: break-word;
+}
+
+.line_left {
+    width: 40%;
+    font-size: 16px;
+    color: #B9B9B9;
+}
+
+.line_right {
+    width: 60%;
+    font-size: 15px;
+    color: #f0e8eb;
+}
+
+#resultArea {
+    width: 76%;
+    height: 100%;
+    display: flex;
+    justify-content: space-between;
+    background-color: #030303;
+    /* Allow line breaks */
+    flex-wrap: wrap;
+    position: relative;
+    overflow: hidden;
+}
+
+#resultArea_tab {
+    width: 100%;
+    height: 30px;
+    margin: 5px auto;
+    display: flex;
+    justify-content: start;
+    align-self: center;
+}
+
+#resultArea_tab div {
+    margin: 0 10px;
+    width: 200px;
+    border-top-left-radius: 5px;
+    border-top-right-radius: 5px;
+    height: 30px;
+    line-height: 30px;
+    text-align: center;
+    font-size: 18px;
+    font-weight: bold;
+    color: rgba(255, 255, 255, 0.74);
+    transition: all 0.3s;
+}
+
+
+#resultArea_tab div.active {
+    line-height: 27px;
+    border-top: 3px solid #80C3F2;
+    background: linear-gradient(to bottom, transparent 0%, transparent 30%, rgba(128, 195, 242, 0.1) 30%, rgba(128, 195, 242, 0.1) 40%, rgba(128, 195, 242, 0.2) 40%, rgba(128, 195, 242, 0.2) 50%, rgba(128, 195, 242, 0.3) 50%, rgba(128, 195, 242, 0.3) 60%, rgba(128, 195, 242, 0.4) 60%, rgba(128, 195, 242, 0.4) 70%, rgba(128, 195, 242, 0.5) 70%, rgba(128, 195, 242, 0.5) 80%, rgba(128, 195, 242, 0.6) 80%, rgba(128, 195, 242, 0.6) 90%, rgba(128, 195, 242, 0.7) 90%, rgba(128, 195, 242, 0.7) 100%);
+}
+
+#resultArea_tab div:hover {
+    color: #000;
+    cursor: pointer;
+    background-color: rgba(135, 205, 255, 0.65);
+}
+
+#counts_area {
+    width: 98%;
+    height: 14%;
+    color: #fff;
+    background: #242424;
+    border-radius: 5px;
+    margin: 1%;
+    padding: 15px 10px;
+}
+
+#counts_area>div:first-child {
+    width: 100%;
+    height: 24px;
+    line-height: 24px;
+    font-size: 20px;
+}
+
+#totaldata {
+    width: 100%;
+    height: calc(100% - 24px);
+    display: flex;
+    justify-content: space-between;
+    padding: 0 7% 0 4%;
+    text-align: center;
+}
+
+#totaldata>div {
+    width: 22%;
+    height: 100%;
+}
+
+.count_title {
+    font-size: 14px;
+    color: #CBC8C0;
+}
+
+.number,
+.number0 {
+    font-size: 32px;
+}
+
+#moransI_area {
+    width: 100%;
+    height: 100%;
+    display: flex;
+}
+
+#moransI_container>div {
+    width: 96%;
+    height: 49%;
+    display: flex;
+    margin: 0 2%;
+    padding-top: 4%;
+    background: #242424;
+    border-radius: 5px;
+    position: relative;
+}
+
+#moransI_container .clas_tag {
+    position: absolute;
+    top: 0%;
+    left: 2%;
+    color: #ffffffa3;
+}
+
+
+#moransI_container>div:first-child {
+    margin-bottom: 3%;
+}
+
+#moransI_container .top_25 {
+    width: 50%;
+    height: 100%;
+}
+
+#moransI_container #t25g,
+#moransI_container #t25p {
+    height: 100%;
+}
+
+#Statistics,
+#TrackArea,
+#proteinContainer {
+    position: absolute;
+    width: 100%;
+    height: calc(100% - 40px);
+    margin-top: 40px;
+    background-color: #030303;
+    color: white;
+    transition: opacity 0.5s ease-in-out;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 999;
+}
+
+#Statistics.active,
+#TrackArea.active,
+#proteinContainer.active {
+    pointer-events: auto;
+    opacity: 1;
+}
+
+#TrackArea {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+#TrackArea.flow {
+    overflow: auto;
+}
+
+#StEnd_container {
+    width: 100%;
+}
+
+#tra_start_end_container {
+    display: flex;
+    justify-content: center;
+    line-height: 30px;
+    margin: 15px 0 5px;
+}
+
+#startInput,
+#endInput {
+    padding: 6px 16px;
+    font-size: 16px;
+    border-radius: 5px;
+    border: 1px solid #ddd;
+    transition: 0.2s;
+    outline: none;
+}
+
+#tra_SE_btn {
+    border: 1px solid bisque;
+    margin-left: 20px;
+    border-radius: 5px;
+    padding: 6px 8px;
+    cursor: pointer;
+}
+
+#tra_SE_btn:hover {
+    background-color: #999;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+#tra_SE_btn:active {
+    background-color: #666;
+    color: rgba(255, 255, 255, 0.8);
+    scale: 0.95;
+}
+
+#Analysis2shows {
+    width: 100%;
+    height: calc(100% - 64px);
+    display: block;
+}
+
+#Analysis2shows.over {
+    display: none;
+}
+
+
+#TrackArea .title {
+    text-align: center;
+    font-size: 22px;
+    line-height: 40px;
+    height: 40px;
+}
+
+#TrackArea .curvebox {
+    width: 100%;
+    height: calc(100% - 40px);
+}
+
+/* curvecharts plot start */
+#TrackArea .box {
+    height: 50%;
+    position: relative;
+    width: calc(50% - 10px);
+    margin: 10px 5px;
+}
+
+.curve-toolbar {
+    width: 100%;
+    height: 72px;
+    box-sizing: border-box;
+    padding: 8px 10px 4px 10px;
+    position: relative;
+}
+
+.curve-search {
+    width: 240px;
+    height: 30px;
+    line-height: 30px;
+    padding: 0 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    outline: none;
+}
+
+.curve-dropdown {
+    position: absolute;
+    left: 10px;
+    top: 42px;
+    width: 240px;
+    max-height: 180px;
+    overflow-y: auto;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    display: none;
+    z-index: 999;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.curve-dropdown-item {
+    padding: 6px 10px;
+    cursor: pointer;
+    border-bottom: 1px solid #f2f2f2;
+    background: #120b0b;
+    word-break: break-all;
+}
+
+.curve-dropdown-item:hover {
+    background: #386fa699;
+}
+
+.curve-dropdown-item.active {
+    background: #386fa699;
+    color: #fff;
+}
+
+.curve-tags {
+    height: 62px;
+    margin-top: -34px;
+    margin-left: 248px;
+    min-height: 28px;
+    overflow: auto;
+}
+
+.curve-tag {
+    display: inline-block;
+    margin-right: 6px;
+    margin-bottom: 6px;
+    padding: 3px 10px;
+    font-size: 12px;
+    border-radius: 12px;
+    background: #ecf5ff;
+    border: 1px solid #1c2631;
+    color: #365472;
+    cursor: pointer;
+}
+
+#TrackArea .curvebox.has-toolbar {
+    height: calc(100% - 112px);
+}
+
+/* curvecharts plot end */
+
+
+/* thin scroll-bar start */
+#proteinContainer,
+#Statistics,
+#TrackArea,
+#spot_ReArea,
+#pwy_descripContainer,
+.tooltip-ancestor.vit-kbsnn3-card.vit-sw9t26-scrollCard.vit-ueepo9-paddingCard.vit-6p8it8-cardWithoutInfoText,
+.ReactVirtualized__Grid.ReactVirtualized__Table__Grid {
+    overflow-y: auto;
+    /* Firefox Scroll bar style: slider color, transparent track */
+    scrollbar-width: thin;
+    scrollbar-color: #888 transparent;
+}
+
+/* WebKit Kernel Browser（Chrome、Edge、Safari） */
+#proteinContainer::-webkit-scrollbar,
+#Statistics::-webkit-scrollbar,
+#TrackArea::-webkit-scrollbar,
+#pwy_descripContainer::-webkit-scrollbar,
+.tooltip-ancestor.vit-kbsnn3-card.vit-sw9t26-scrollCard.vit-ueepo9-paddingCard.vit-6p8it8-cardWithoutInfoText::-webkit-scrollbar,
+.ReactVirtualized__Grid.ReactVirtualized__Table__Grid::-webkit-scrollbar {
+    width: 8px;
+    /* ScrollBar width */
+    background: transparent;
+    /* ScrollBar bacc transparent */
+}
+
+#proteinContainer::-webkit-scrollbar-track,
+#Statistics::-webkit-scrollbar-track,
+#TrackArea::-webkit-scrollbar-track,
+#spot_ReArea::-webkit-scrollbar-track,
+#pwy_descripContainer::-webkit-scrollbar-track,
+.tooltip-ancestor.vit-kbsnn3-card.vit-sw9t26-scrollCard.vit-ueepo9-paddingCard.vit-6p8it8-cardWithoutInfoText::-webkit-scrollbar-track,
+.ReactVirtualized__Grid.ReactVirtualized__Table__Grid::-webkit-scrollbar-track {
+    background: transparent;
+    /* Transparent track background */
+}
+
+#proteinContainer::-webkit-scrollbar-thumb,
+#Statistics::-webkit-scrollbar-thumb,
+#TrackArea::-webkit-scrollbar-thumb,
+#spot_ReArea::-webkit-scrollbar-thumb,
+#pwy_descripContainer::-webkit-scrollbar-thumb,
+.tooltip-ancestor.vit-kbsnn3-card.vit-sw9t26-scrollCard.vit-ueepo9-paddingCard.vit-6p8it8-cardWithoutInfoText::-webkit-scrollbar-thumb,
+.ReactVirtualized__Grid.ReactVirtualized__Table__Grid::-webkit-scrollbar-thumb {
+    background-color: #888;
+    /* Slide color */
+    border-radius: 4px;
+}
+
+#proteinContainer::-webkit-scrollbar-thumb:hover,
+#Statistics::-webkit-scrollbar-thumb:hover,
+#TrackArea::-webkit-scrollbar-thumb:hover,
+#spot_ReArea::-webkit-scrollbar-thumb:hover,
+#pwy_descripContainer::-webkit-scrollbar-thumb:hover,
+.tooltip-ancestor.vit-kbsnn3-card.vit-sw9t26-scrollCard.vit-ueepo9-paddingCard.vit-6p8it8-cardWithoutInfoText::-webkit-scrollbar-thumb:hover,
+.ReactVirtualized__Grid.ReactVirtualized__Table__Grid::-webkit-scrollbar-thumb:hover {
+    background-color: #555;
+    /* Deepen during hovering */
+}
+
+#TrackArea {
+    overflow: hidden;
+}
+
+#spot_ReArea::-webkit-scrollbar {
+    width: 4px;
+    background: transparent;
+}
+
+/* thin scroll-bar end */
+
+#moransI_container {
+    width: 33.3%;
+    height: 100%;
+}
+
+#cellchart_container {
+    width: 66%;
+    height: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    background: #242424;
+    border-radius: 5px;
+}
+
+.statistic_area {
+    width: 32.2%;
+    height: 32%;
+    text-align: center;
+    font-size: 16px;
+    line-height: 16px;
+    margin-right: 1%;
+    margin-bottom: 1%;
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+.chartarea {
+    width: 100%;
+    height: calc(100% - 24px);
+    margin-right: 2px;
+}
+
+#ReArea {
+    width: calc(100% - 8px);
+    height: calc(100% - 40px);
+    position: relative;
+}
+
+#spot_ReArea {
+    width: 0;
+    height: 0;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    position: relative;
+    overflow: auto;
+    opacity: 0;
+    pointer-events: none;
+}
+
+#spot_ReArea.active,
+#onlycell_ReArea.active {
+    width: 100%;
+    height: 100%;
+    opacity: 1;
+    pointer-events: auto;
+    min-height: 0;
+}
+
+#onlycell_ReArea {
+    width: 0;
+    height: 0;
+    position: relative;
+    overflow: hidden;
+    /* default */
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* onlycell content area */
+#onlycell_ReArea>div:first-child {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-wrap: wrap;
+}
+
+#onlycell_ReArea>div:first-child>div {
+    width: 48%;
+    margin: 0 1%;
+    height: 49%;
+    margin-top: 1%;
+    background-color: #242424;
+    display: flex;
+    flex-wrap: wrap;
+    border-radius: 5px;
+}
+
+/* onlycell 6 - box */
+#onlycell_ReArea>div:first-child>div:first-child {
+    width: 98%;
+    margin: 1% 1% 0 1%;
+}
+
+#onlycell_ReArea>div:first-child>div:first-child .three_bplot {
+    width: 50%;
+    height: calc(100% - 24px);
+    display: flex;
+}
+
+.resultArea_mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 142%;
+    display: none;
+    backdrop-filter: blur(3px);
+    z-index: 3;
+}
+
+#TrackArea .resultArea_mask {
+    height: 155%;
+}
+
+#deprotein_container,
+#volcano_container,
+#Metabolic_container,
+#survival_container {
+    background: #242424;
+    border-radius: 5px;
+}
+
+#deprotein_container,
+#volcano_container,
+#Metabolic_container {
+    width: 32%;
+    height: 32.6%;
+}
+
+#volcano,
+#deprotein,
+#Metabolic {
+    width: 100%;
+    height: 90%;
+}
+
+#deprotein_container div:last-child,
+#volcano_container div:last-child,
+#Metabolic_container div:last-child {
+    color: #fff;
+    text-align: center;
+    font-size: 20px;
+    line-height: 20px;
+}
+
+#deprotein_container {
+    margin-left: 1%;
+}
+
+#Metabolic_container {
+    margin-right: 1%;
+}
+
+
+#survival_container {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+#survival {
+    width: 100%;
+    height: 85%;
+}
+
+.survival_mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 85%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    backdrop-filter: blur(3px);
+}
+
+#Medicationinfo {
+    width: 27.7%;
+    height: 66.7%;
+    position: relative;
+}
+
+#Cellanalysis {
+    margin-top: 1%;
+    margin-right: 1%;
+    width: 69.3%;
+    height: 66.7%;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+}
+
+#Cellanalysis .three_bplot {
+    width: 50%;
+    height: 45%;
+    display: flex;
+    flex-wrap: wrap;
+}
+
+#Cellanalysis>div:first-child {
+    width: 100%;
+    height: 45%;
+    display: flex;
+    flex-wrap: wrap;
+    background: #242424;
+    border-radius: 5px;
+    margin-bottom: 1%;
+}
+
+.module_title {
+    width: 100%;
+    font-size: 20px;
+    height: 24px;
+    color: #fff;
+    text-align: center;
+    line-height: 20px;
+    font-weight: bold;
+    padding-top: 2px;
+}
+
+#Cellanalysis>div:first-child .three_bplot {
+    width: 50%;
+    height: calc(100% - 20px);
+}
+
+#Cellanalysis>div:last-child .mask {
+    height: calc(100% - 70px);
+}
+
+.three_bplot .celldiffer {
+    width: 33.3%;
+    height: 100%;
+    position: relative;
+}
+
+.celldiffer .notablePmark {
+    color: #ffffffa8;
+    font-size: 20px;
+    line-height: 30px;
+    position: absolute;
+    top: 0;
+    left: calc(50% - 10px);
+    z-index: 1;
+}
+
+
+[id^="cellresult"] {
+    width: 100%;
+    height: calc(100% - 70px);
+}
+
+#GO_Violin {
+    width: 100%;
+    height: 40%;
+    display: flex;
+    justify-content: space-between;
+    color: #fff;
+}
+
+/* #Heatmap_Container  */
+#ProCellCor_Container {
+    width: 98%;
+    margin: 1%;
+    height: 165%;
+    border-radius: 5px;
+    background-color: #242424;
+    position: relative;
+}
+
+
+#Go_container,
+#Violin_container {
+    height: 100%;
+    border-radius: 5px;
+    background-color: #242424;
+    position: relative;
+}
+
+#Go_container {
+    width: 59%;
+    margin-left: 1%;
+}
+
+#Violin_container {
+    width: 38%;
+    margin-right: 1%;
+    display: flex;
+}
+
+#Violin_container .notablePmark {
+    color: #ffffffa8;
+    font-size: 20px;
+    line-height: 30px;
+    position: absolute;
+    top: 0;
+    left: calc(50% - 10px);
+    z-index: 1;
+}
+
+#GO_Violin .title,
+#ProCellCor_Container .title {
+    width: 100%;
+    font-size: 22px;
+    color: #fff;
+    height: 30px;
+    line-height: 30px;
+    text-align: center;
+}
+
+#GO_Violin .mask,
+#ProCellCor_Container .mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: calc(100% - 30px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    backdrop-filter: blur(3px);
+    z-index: 2;
+}
+
+#Violin_ave_analy,
+#Violin_gus_analy {
+    width: 50%;
+    height: 100%;
+    position: relative;
+}
+
+
+#Go_analy,
+#Violin_analy,
+#Violin_analy_2,
+#ProCellCor_analy,
+#Heatmap_analy {
+    width: 100%;
+    height: calc(100% - 30px);
+}
+
+#ProCellCor_analy {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: #fff;
+}
+
+/* proteinDisplay */
+.protein_line {
+    width: 98%;
+    height: 35%;
+    padding-top: 1%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 1.2% 0;
+}
+
+.protein_item {
+    width: 18%;
+    height: 95%;
+    margin: 0 1%;
+    text-align: center;
+    position: relative;
+}
+
+.protein_item_cell_type {
+    color: white;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    position: absolute;
+    width: 100%;
+    left: 14%;
+}
+
+.protein_item_pro_name {
+    color: #B9B9B9;
+    position: absolute;
+    width: 100%;
+    top: 80%;
+    left: 14%;
+}
+
+.protein_img_container {
+    margin-top: 26px;
+    width: 100%;
+    height: calc(100% - 60px);
+    position: relative;
+    overflow: hidden;
+
+    /* Leave space specifically for coordinate axis labels */
+    padding-left: 36px;
+    padding-bottom: 24px;
+    box-sizing: border-box;
+}
+
+.protein_img {
+    width: calc(100% - 36px);
+    height: calc(100% - 24px);
+    object-fit: contain;
+    display: block;
+    margin-left: 36px;
+    margin-bottom: 24px;
+}
+
+.echart_axis {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+/* box9_581215 */
+#ClusterMethod_type {
+    margin-left: 1%;
+    padding: 8px 16px;
+    min-width: 180px;
+    font-size: 14px;
+    border-radius: 4px;
+    background-color: #1a1a1a;
+    color: #ffffff;
+    border: 1px solid #333333;
+    outline: none;
+    cursor: not-allowed;
+    transition: all 0.3s ease;
+    font-family: 'Segoe UI', Roboto, sans-serif;
+}
+
+#ClusterMethod_type:not([disabled]) {
+    cursor: pointer;
+    border-color: #5470c6;
+}
+
+#ClusterMethod_type:hover:not([disabled]) {
+    background-color: #252525;
+    border-color: #73a1ff;
+}
+
+#ClusterMethod_type option {
+    background-color: #1a1a1a;
+    color: #ffffff;
+    padding: 8px;
+}
+
+.CM_title {
+    width: 10%;
+    text-align: center;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* statisticBoxplot Vertical standard version and horizontal non-standard version end */
+
+.box_581215 {
+    width: 100%;
+    margin-bottom: 12px;
+    position: relative;
+}
+
+
+/*  box9_581215 end  */
+
+
+/* main end */
+
+/* Add these styles to the page and utilize CSS features start */
+/* cell-name */
+#root5 .vit-1h3s7ot-infoText:nth-child(2),
+.vitessce-container [class*="layer-controller"]>div:nth-child(1)>div>p {
+    font-size: 0 !important;
+}
+
+.vitessce-container [class*="layer-controller"]>div:nth-child(1)>div>p::after {
+    content: "Spot" !important;
+    font-size: 14px !important;
+}
+
+#root3 .vitessce-container [class*="layer-controller"]>div:nth-child(1)>div>p::after {
+    content: "Cell" !important;
+    font-size: 14px !important;
+}
+
+/* Text on the rating panel */
+#root5 .vit-1h3s7ot-infoText:nth-child(2)::after {
+    content: "origin score" !important;
+    font-size: 9.6px !important;
+}
+
+/* hide HE.. control panel */
+#layer-HE-controls,
+#layer-Cell\ segmentation-controls,
+#layer-Contour\ lines\ of\ cell\ density\ -64-controls,
+#layer-Contour\ lines\ of\ cell\ density\ -128-controls,
+#layer-Contour\ lines\ of\ cell\ density\ -256-controls,
+#layer-Threshold_area-controls {
+    display: none !important;
+}
+
+/* hide selection panel corresponding to the classification method， avoid conflict with dynamic configuration changes */
+#root2 .layer-controller-container>div:nth-last-child(2),
+#root2 .layer-controller-container>div:nth-last-child(3),
+#root2 .layer-controller-container>div:nth-last-child(4),
+#root2 .layer-controller-container>div:nth-last-child(5) {
+    display: none !important;
+}
+
+/* hide ncluster  function of adding a background layer */
+.layer-controller-container .vit-1n5khr6 .vit-7nwshg-container {
+    display: none !important;
+}
+
+/* hide MIF Delete Layer Button */
+#layer-MIF-controls>button {
+    display: none !important;
+}
+
+/*  utilize CSS features end */
+
+
+/* loading style 1 */
+.dots-bars-9 {
+    width: 40px;
+    height: 40px;
+    --c: linear-gradient(#595252 0 0);
+    background:
+        var(--c) 0 0,
+        var(--c) 0 100%,
+        var(--c) 50% 0,
+        var(--c) 50% 100%,
+        var(--c) 100% 0,
+        var(--c) 100% 100%;
+    background-size: 8px 50%;
+    background-repeat: no-repeat;
+    animation: db9-0 2s infinite;
+    position: relative;
+    overflow: hidden;
+}
+
+.dots-bars-9:before {
+    content: "";
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #082504;
+    top: calc(50% - 4px);
+    left: -8px;
+    animation: inherit;
+    animation-name: db9-1;
+}
+
+@keyframes db9-0 {
+    16.67% {
+        background-size: 8px 30%, 8px 30%, 8px 50%, 8px 50%, 8px 50%, 8px 50%
+    }
+
+    33.33% {
+        background-size: 8px 30%, 8px 30%, 8px 30%, 8px 30%, 8px 50%, 8px 50%
+    }
+
+    50% {
+        background-size: 8px 30%, 8px 30%, 8px 30%, 8px 30%, 8px 50%, 8px 50%
+    }
+
+    66.67% {
+        background-size: 8px 50%, 8px 50%, 8px 30%, 8px 30%, 8px 50%, 8px 50%
+    }
+
+    83.33% {
+        background-size: 8px 50%, 8px 50%, 8px 50%, 8px 50%, 8px 50%, 8px 50%
+    }
+}
+
+@keyframes db9-1 {
+    20% {
+        left: 0px
+    }
+
+    40%,
+    70% {
+        left: calc(50% - 4px)
+    }
+
+    80%,
+    85% {
+        left: 8px;
+        top: calc(50% - 4px)
+    }
+
+    100% {
+        left: 8px;
+        top: -8px
+    }
+}
+
+/* loading style 1 end */
+
+/* loading style 2 */
+#waitloading {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin: 0;
+    background: #00000083;
+}
+
+#waitloading .container {
+    height: 100%;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#waitloading,
+#waitloading .container {
+    position: relative;
+}
+
+.ring-frame,
+.disc-frame {
+    height: 100%;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ring-frame,
+.disc-frame,
+.ring,
+.disc {
+    position: absolute;
+}
+
+.ring {
+    border: 2px solid rgba(255, 35, 49, 0.1);
+    border-left: 2px solid #ff3420;
+    border-right: 2px solid #ff3420;
+    border-radius: 50%;
+    display: flex;
+    z-index: 1;
+}
+
+.ring:nth-child(1) {
+    animation: spin 1s linear infinite;
+}
+
+.ring:nth-child(2) {
+    animation: spinner 1.25s linear infinite;
+}
+
+.ring:nth-child(3) {
+    animation: spin 1.5s linear infinite;
+}
+
+.disc {
+    height: 150px;
+    width: 150px;
+    border: 2px solid #ff3420;
+    opacity: .9;
+    border-radius: 50%;
+    animation: rotate 3s linear infinite;
+
+}
+
+.wait_loading {
+    display: block;
+    font-family: NTF Grand, sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: .25rem;
+    color: #ff3420;
+    /* animation: blink 1s ease infinite; */
+    padding-top: 12rem;
+    text-align: center;
+}
+
+@keyframes blink {
+
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0;
+    }
+}
+
+@keyframes rotate {
+    100% {
+        transform: rotate3D(.5, 0.5, 0.5, -720deg);
+    }
+}
+
+@keyframes spin {
+    to {
+        transform: rotateZ(-360deg);
+    }
+}
+
+@keyframes spinner {
+    to {
+        transform: rotateZ(360deg);
+    }
+}
+
+/* loading style 2 end */
+
+/* loading style 3 -boxloading */
+
+.celldiffer .mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: calc(100% - 60px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    backdrop-filter: blur(3px);
+    z-index: 2;
+}
+
+.dots-bars-6 {
+    width: 40px;
+    height: 20px;
+    color: rgba(255, 0, 0, 0.45);
+    transform: scale(1.2);
+    --c: radial-gradient(farthest-side, currentColor 93%, transparent);
+    background:
+        var(--c) 0 0,
+        var(--c) 50% 0;
+    background-size: 8px 8px;
+    background-repeat: no-repeat;
+    position: relative;
+    clip-path: inset(-200% -100% 0 0);
+    animation: db6-0 1.5s linear infinite;
+}
+
+.dots-bars-6:before {
+    content: "";
+    position: absolute;
+    width: 8px;
+    height: 12px;
+    background: currentColor;
+    left: -16px;
+    top: 0;
+    animation:
+        db6-1 1.5s linear infinite,
+        db6-2 0.5s cubic-bezier(0, 200, .8, 200) infinite;
+}
+
+.dots-bars-6:after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto auto;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: db6-3 1.5s linear infinite;
+}
+
+@keyframes db6-0 {
+
+    0%,
+    30% {
+        background-position: 0 0, 50% 0
+    }
+
+    33% {
+        background-position: 0 100%, 50% 0
+    }
+
+    41%,
+    63% {
+        background-position: 0 0, 50% 0
+    }
+
+    66% {
+        background-position: 0 0, 50% 100%
+    }
+
+    74%,
+    100% {
+        background-position: 0 0, 50% 0
+    }
+}
+
+@keyframes db6-1 {
+    90% {
+        transform: translateY(0)
+    }
+
+    95% {
+        transform: translateY(15px)
+    }
+
+    100% {
+        transform: translateY(15px);
+        left: calc(100% - 8px)
+    }
+}
+
+@keyframes db6-2 {
+    100% {
+        top: -0.1px
+    }
+}
+
+@keyframes db6-3 {
+
+    0%,
+    80%,
+    100% {
+        transform: translate(0)
+    }
+
+    90% {
+        transform: translate(26px)
+    }
+}
+
+/* loading style 3 end */
+
+/* dna loading  */
+.resultArea_loading {
+    width: 100%;
+    height: 100%;
+    background-color: #161425a6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+}
+
+.resultArea_loading h1 {
+    margin-bottom: 40px;
+    letter-spacing: 1px;
+}
+
+.resultArea_loading h1 span {
+    font-style: italic;
+    font-size: 16px;
+}
+
+.resultArea_loading .dna_loading {
+    width: 20px;
+    position: relative;
+    transform-style: preserve-3d;
+    perspective: 1000px;
+    animation: dnaSpin 19s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+}
+
+.resultArea_loading .dna_loading .dot {
+    width: 20px;
+    height: 1px;
+    background-color: #b77e7e;
+    display: inline-block;
+    vertical-align: middle;
+    margin: 16px auto;
+    position: relative;
+    transform: scale(0.6);
+}
+
+.resultArea_loading .dna_loading .dot:before,
+.resultArea_loading .dna_loading .dot:after {
+    content: "";
+    display: inline-block;
+    vertical-align: middle;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    position: absolute;
+    top: -10px;
+    left: -1px;
+}
+
+.resultArea_loading .dna_loading .dot:nth-child(1):before {
+    animation: Before 1.9s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+    animation-fill-mode: forwards;
+    animation-delay: -1.71s;
+    background-color: #00cc66;
+    box-shadow: inset 2px 2px 5px #33cc66;
+}
+
+.resultArea_loading .dna_loading .dot:nth-child(1):after {
+    animation: After 1.9s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+    animation-fill-mode: forwards;
+    animation-delay: -1.71s;
+    background-color: #2da7ff;
+    box-shadow: inset 2px 2px 5px #4db8ff;
+}
+
+.resultArea_loading .dna_loading .dot:nth-child(2):before {
+    animation: Before 1.9s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+    animation-fill-mode: forwards;
+    animation-delay: -3.42s;
+    background-color: #00cc66;
+    box-shadow: inset 2px 2px 5px #33cc66;
+}
+
+.resultArea_loading .dna_loading .dot:nth-child(2):after {
+    animation: After 1.9s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+    animation-fill-mode: forwards;
+    animation-delay: -3.42s;
+    background-color: #2da7ff;
+    box-shadow: inset 2px 2px 5px #4db8ff;
+}
+
+.resultArea_loading .dna_loading .dot:nth-child(3):before {
+    animation: Before 1.9s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+    animation-fill-mode: forwards;
+    animation-delay: -5.13s;
+    background-color: #00cc66;
+    box-shadow: inset 2px 2px 5px #33cc66;
+}
+
+.resultArea_loading .dna_loading .dot:nth-child(3):after {
+    animation: After 1.9s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+    animation-fill-mode: forwards;
+    animation-delay: -5.13s;
+    background-color: #2da7ff;
+    box-shadow: inset 2px 2px 5px #4db8ff;
+}
+
+.resultArea_loading .dna_loading .dot:nth-child(4):before {
+    animation: Before 1.9s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+    animation-fill-mode: forwards;
+    animation-delay: -6.84s;
+    background-color: #00cc66;
+    box-shadow: inset 2px 2px 5px #33cc66;
+}
+
+.resultArea_loading .dna_loading .dot:nth-child(4):after {
+    animation: After 1.9s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+    animation-fill-mode: forwards;
+    animation-delay: -6.84s;
+    background-color: #2da7ff;
+    box-shadow: inset 2px 2px 5px #4db8ff;
+}
+
+.resultArea_loading .dna_loading .dot:nth-child(5):before {
+    animation: Before 1.9s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+    animation-fill-mode: forwards;
+    animation-delay: -8.55s;
+    background-color: #00cc66;
+    box-shadow: inset 2px 2px 5px #33cc66;
+}
+
+.resultArea_loading .dna_loading .dot:nth-child(5):after {
+    animation: After 1.9s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+    animation-fill-mode: forwards;
+    animation-delay: -8.55s;
+    background-color: #2da7ff;
+    box-shadow: inset 2px 2px 5px #4db8ff;
+}
+
+.resultArea_loading .dna_loading .dot:nth-child(6):before {
+    animation: Before 1.9s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+    animation-fill-mode: forwards;
+    animation-delay: -10.26s;
+    background-color: #00cc66;
+    box-shadow: inset 2px 2px 5px #33cc66;
+}
+
+.resultArea_loading .dna_loading .dot:nth-child(6):after {
+    animation: After 1.9s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+    animation-fill-mode: forwards;
+    animation-delay: -10.26s;
+    background-color: #2da7ff;
+    box-shadow: inset 2px 2px 5px #4db8ff;
+}
+
+.resultArea_loading .dna_loading .dot:nth-child(7):before {
+    animation: Before 1.9s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+    animation-fill-mode: forwards;
+    animation-delay: -11.97s;
+    background-color: #00cc66;
+    box-shadow: inset 2px 2px 5px #33cc66;
+}
+
+.resultArea_loading .dna_loading .dot:nth-child(7):after {
+    animation: After 1.9s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+    animation-fill-mode: forwards;
+    animation-delay: -11.97s;
+    background-color: #2da7ff;
+    box-shadow: inset 2px 2px 5px #4db8ff;
+}
+
+.resultArea_loading .dna_loading .dot:nth-child(8):before {
+    animation: Before 1.9s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+    animation-fill-mode: forwards;
+    animation-delay: -13.68s;
+    background-color: #00cc66;
+    box-shadow: inset 2px 2px 5px #33cc66;
+}
+
+.resultArea_loading .dna_loading .dot:nth-child(8):after {
+    animation: After 1.9s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+    animation-fill-mode: forwards;
+    animation-delay: -13.68s;
+    background-color: #2da7ff;
+    box-shadow: inset 2px 2px 5px #4db8ff;
+}
+
+.resultArea_loading .dna_loading .dot:nth-child(9):before {
+    animation: Before 1.9s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+    animation-fill-mode: forwards;
+    animation-delay: -15.39s;
+    background-color: #00cc66;
+    box-shadow: inset 2px 2px 5px #33cc66;
+}
+
+.resultArea_loading .dna_loading .dot:nth-child(9):after {
+    animation: After 1.9s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+    animation-fill-mode: forwards;
+    animation-delay: -15.39s;
+    background-color: #2da7ff;
+    box-shadow: inset 2px 2px 5px #4db8ff;
+}
+
+.resultArea_loading .dna_loading .dot:nth-child(10):before {
+    animation: Before 1.9s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+    animation-fill-mode: forwards;
+    animation-delay: -17.1s;
+    background-color: #00cc66;
+    box-shadow: inset 2px 2px 5px #33cc66;
+}
+
+.resultArea_loading .dna_loading .dot:nth-child(10):after {
+    animation: After 1.9s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+    animation-fill-mode: forwards;
+    animation-delay: -17.1s;
+    background-color: #2da7ff;
+    box-shadow: inset 2px 2px 5px #4db8ff;
+}
+
+@keyframes Before {
+    0% {
+        left: -40px;
+        z-index: 10;
+    }
+
+    25% {
+        transform: scale(1.4);
+        z-index: 10;
+    }
+
+    50% {
+        left: 40px;
+        z-index: 1;
+    }
+
+    75% {
+        background-color: #00cc66;
+        box-shadow: inset 2px 2px 5px #33cc66;
+        transform: scale(0.6);
+        z-index: 1;
+    }
+
+    100% {
+        left: -40px;
+        z-index: 1;
+    }
+}
+
+@keyframes After {
+    0% {
+        left: 40px;
+        z-index: 1;
+    }
+
+    25% {
+        background-color: #2da7ff;
+        box-shadow: inset 2px 2px 5px #4db8ff;
+        transform: scale(0.6);
+        z-index: 1;
+    }
+
+    50% {
+        left: -40px;
+        z-index: 10;
+    }
+
+    75% {
+        transform: scale(1.4);
+        z-index: 10;
+    }
+
+    100% {
+        left: 40px;
+        z-index: 10;
+    }
+}
+
+@keyframes dnaSpin {
+    0% {
+        transform: rotateZ(0deg);
+    }
+
+    100% {
+        transform: rotateZ(360deg);
+    }
+}
+
+/* dna loading end */
+
+/* geneXprotein updata resolution */
+/* ========== 1. Resolution switching button group (hidden by default and non clickable, only displayed when # root4. activate) ========== */
+#root4 .dys-res-btn-group {
+  display: none;
+  pointer-events: none;
+  align-items: center;
+  vertical-align: middle;
+}
+
+#root4.activate .dys-res-btn-group {
+  display: inline-flex;
+  pointer-events: auto;
+}
+
+/* （1rem = 16px）：
+    30px -> 1.875rem
+    1px -> 0.0625rem
+    8px -> 0.5rem
+    4px -> 0.25rem */
+#root4.activate .dys-res-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.875rem;          
+  height: 1.875rem;         
+  border: 0.0625rem solid currentColor; /* 1px */
+  border-radius: 0.25rem;   /* 4px */
+  margin-right: 0.5rem;     /* 8px */
+  padding: 0;
+  /* background: transparent; */
+  cursor: pointer;
+  box-sizing: border-box;
+  overflow: hidden;
+  transition: background-color 0.15s ease, outline-color 0.15s ease;
+}
+
+#root4.activate .dys-res-btn:last-child {
+  margin-right: 0;
+}
+
+/* Internal SVG maintains a 24x24px (1.5rem) benchmark and is centered within the button, without taking up text space */
+#root4.activate .dys-res-btn svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1.5rem;            /* 24px */
+  height: 1.5rem;           /* 24px */
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  display: block;
+}
+
+/* Text labels are strictly centered */
+#root4.activate .dys-res-label {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-size: 0.6875rem;
+  line-height: 1;
+  font-weight: 600;
+  text-align: center;
+  color: #111827;                /* Use dark text on a light background; Can be used with dark background #ffffff */
+  -webkit-text-stroke: 0 transparent;
+  text-shadow: none;
+  border: none;
+  pointer-events: none;
+}
+
+
+/* Highlight the currently selected resolution */
+#root4.activate .dys-res-btn.is-active {
+  outline: 0.125rem solid #1976d2;
+}
+
+/* Responsive fine-tuning under small screen/narrow viewport */
+@media (max-width: 1200px) {
+  #root4.activate .dys-res-btn {
+    width: 1.625rem;
+    height: 1.625rem;
+    margin-right: 0.375rem;
+  }
+
+  #root4.activate .dys-res-btn svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+/* geneXprotein updata end */
+
+/* lixue category */
+/*  #lixue As the anchor point for the floating submenu on the right side */
+#elevator #lixue {
+  position: relative;
+}
+
+/* Distance classification menu arranged vertically on the right (hidden by default, displayed when floating # lixue) */
+#elevator #lixue .lixue-distance-menu {
+  display: none;
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  transform: translateY(-50%);
+  z-index: 999;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 148px;
+  padding: 6px;
+  border-radius: 6px;
+  background: rgba(24, 24, 28, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+/* When the mouse moves into the # lixue or submenu area, it remains displayed for easy movement to sub item clicks */
+#elevator #lixue:hover .lixue-distance-menu,
+#elevator #lixue .lixue-distance-menu:hover {
+  display: flex;
+}
+
+/* Single distance option */
+#elevator #lixue .lixue-distance-item {
+  padding: 6px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: #e5e7eb;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+#elevator #lixue .lixue-distance-item:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+/* Highlight the distance type currently being displayed */
+#elevator #lixue .lixue-distance-item.is-active {
+  background: rgba(59, 130, 246, 0.28);
+  color: #93c5fd;
+  font-weight: 600;
+}
+/* lixue category end */
+/* ------------------------------------------------------------------ */
+/* R2.1: sample navigation, protein toolbar, full-resolution MIF hints */
+/* ------------------------------------------------------------------ */
+#sampleNav {
+    position: absolute;
+    top: 0.45rem;
+    left: 1rem;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #ddd;
+    background: rgba(30, 30, 30, 0.75);
+    border-radius: 6px;
+    padding: 4px 8px;
+}
+
+.sampleNav-btn {
+    color: #e6e6e6;
+    text-decoration: none;
+    padding: 2px 6px;
+    border-radius: 4px;
+    white-space: nowrap;
+}
+
+.sampleNav-btn:hover {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+}
+
+.sampleNav-btn.disabled {
+    opacity: 0.35;
+    pointer-events: none;
+}
+
+#samplePos {
+    color: #9fd3a8;
+    margin-left: 2px;
+}
+
+#proteinToolbar {
+    position: sticky;
+    top: 0;
+    z-index: 8;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: rgba(20, 20, 20, 0.96);
+    border-bottom: 1px solid #4a4a4a;
+    color: #ddd;
+    font-size: 13px;
+}
+
+#proteinToolbar .proteinToolbar-text {
+    flex: 1 1 360px;
+    min-width: 280px;
+    line-height: 1.35;
+    color: #cfcfcf;
+}
+
+#proteinToolbar select,
+#proteinToolbar button {
+    background: #333;
+    color: #f2f2f2;
+    border: 1px solid #666;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 13px;
+}
+
+#proteinToolbar button {
+    cursor: pointer;
+    background: #3c6445;
+    border-color: #5c8a67;
+}
+
+#proteinToolbar button:hover {
+    background: #4f7d59;
+}
+
+#mifStatus {
+    color: #9fd3a8;
+    min-height: 1em;
+}
+
+.protein_fullres_btn {
+    position: absolute;
+    right: 6px;
+    top: 4px;
+    z-index: 6;
+    font-size: 11px;
+    line-height: 1.2;
+    padding: 3px 5px;
+    border-radius: 4px;
+    border: 1px solid #6a8f73;
+    background: rgba(35, 70, 45, 0.92);
+    color: #eaf5ec;
+    cursor: pointer;
+}
+
+.protein_fullres_btn:hover {
+    background: rgba(55, 100, 65, 1);
+}

@@ -1,0 +1,354 @@
+ /* navigation */
+ #navigation {
+     width: 100%;
+     height: 100px;
+     background-color: #1D2445;
+     color: white;
+ }
+
+ #logo {
+     display: flex;
+     /* width: 570px; */
+     width: 471px;
+     height: 100px;
+     overflow: hidden;
+     margin-left: 46px;
+ }
+
+
+ img {
+     width: 100%;
+     border-radius: 5px;
+     /* object-fit: none; */
+     /* object-fit: fill; */
+     /* object-fit: contain; */
+     object-fit: cover;
+     /* object-fit: scale-down; */
+ }
+
+ #nav-menu {
+     width: 500px;
+     height: 100px;
+     margin-right: 120px;
+     font-size: 36px;
+     display: flex;
+     align-items: center;
+     gap: 40px;
+     padding: 0 20px;
+ }
+
+ #nav-menu .icon {
+     width: 35px;
+     height: 35px;
+     margin-top: 5px;
+ }
+
+ /* navigation  end*/
+
+ #navpng {
+     width: 100%;
+     /* height: 360px; */
+     height: 436px;
+     overflow: hidden;
+ }
+
+ #navpng img {
+     width: 100%;
+     height: 100%;
+ }
+
+ /* HisVoExplorer */
+ #HisVOExplorer {
+     padding-bottom: 0;
+     margin-top: 10px;
+     overflow: visible;
+ }
+
+ #HisVOExplorer img {
+     transition: all 0.8s ease;
+ }
+
+ #HisVOExplorer #ExplorerDisplay1 img:hover,
+ #HisVOExplorer #ExplorerDisplay2 img:hover,
+ #HisVOExplorer #ExplorerDisplay3 img:hover {
+     transform: scale(1.2);
+     transition: all 0.4s ease;
+ }
+
+ .subtitle {
+     height: 72px;
+     padding: 0 5px;
+     font-size: 46px;
+     font-weight: 500;
+     letter-spacing: -1px;
+ }
+
+ #HVODescription {
+     width: 71%;
+     height: 140px;
+     line-height: 28px;
+     color: #939598;
+     font-size: 19px;
+     font-weight: 400;
+     padding: 0 15px;
+     overflow: hidden;
+     text-align: justify;
+     text-indent: 2rem;
+ }
+
+ #Template {
+     width: 29%;
+     height: 66px;
+     line-height: 60px;
+     text-align: center;
+     background: #2271B9;
+     color: #ffffffde;
+     font-size: 22px;
+     border-radius: 12px;
+     display: inline-block;
+     position: absolute;
+     top: 36px;
+     right: 0px;
+ }
+
+ /* 
+ #Template span {
+     color: white;
+ } */
+
+ #ExplorerDisplay1,
+ #ExplorerDisplay2 {
+     max-width: 16%;
+     flex-direction: column;
+     padding: 0 5px;
+     overflow: hidden;
+ }
+
+ .Explorerbox {
+     display: flex;
+     flex-direction: column;
+     align-items: center;
+     margin-top: 2px;
+     padding: 0 20px;
+ }
+
+ .Explorerbox:not(:first-child) {
+     margin-top: 50px;
+ }
+
+ .Explorerbox .title {
+     height: 16px;
+     line-height: 16px;
+     font-size: 13px;
+     font-weight: 900;
+     text-align: center;
+     /* white-space: nowrap; */
+     overflow: visible;
+ }
+
+ .Explorerbox .images {
+     width: 100%;
+     height: calc(100% - 16px);
+     padding-top: 10px;
+     display: flex;
+     justify-content: center;
+     align-items: center;
+     flex: 1;
+ }
+
+ #workflow_1 {
+     max-width: 68%;
+ }
+
+ #workflow_1 img {
+     background: white;
+     border-radius: 16px;
+     border-top-right-radius: 23px;
+ }
+
+
+
+ #ExplorerDisplay3 {
+     letter-spacing: -1px;
+     padding: 0 13%;
+     align-items: self-start;
+ }
+
+ #ExplorerDisplay3 .Explorerbox {
+     margin-top: 0;
+     padding: 0 3px;
+     min-height: 206px;
+ }
+
+ #ExplorerDisplay3 .Explorerbox img {
+     height: auto;
+     object-fit: contain;
+ }
+
+ /* HisVoExplorer end */
+
+ /* DownTask */
+ #DownTask {
+     padding-top: 15px;
+     padding-bottom: 25px;
+     /* height: 1000px; */
+     /* height: 666px; */
+ }
+
+ #DownTask img {
+     object-fit: contain;
+ }
+
+ #HEdisplay {
+     width: 24%;
+     height: 437.5px;
+     background: #F3F4F3;
+ }
+
+
+ #DistinctResult {
+     width: 76%;
+     height: 437.5px;
+     flex-flow: wrap;
+     margin-left: 15px;
+     align-items: start;
+ }
+
+ .DownstreamBox {
+     width: 33%;
+     height: 212px;
+     background-color: #E6E7E9;
+     border-radius: 5px;
+     overflow: hidden;
+ }
+
+ .DownstreamBox:nth-child(1),
+ .DownstreamBox:nth-child(2),
+ .DownstreamBox:nth-child(3) {
+     margin-bottom: 10px;
+ }
+
+ .DStreamResult {
+     height: 187.5px;
+     /* cursor: pointer; */
+     transition: transform 0.2s ease, box-shadow 0.2s ease;
+ }
+
+
+ .DStreamResultName {
+     font-size: 16px;
+     line-height: 16px;
+     letter-spacing: -0.5px;
+
+     text-align: center;
+     height: auto;
+     min-height: 16px;
+     white-space: nowrap;
+     overflow: visible;
+     padding: 5px 0;
+ }
+
+ /* DownTask end */
+
+ /* Statistical */
+ #Statistical {
+     overflow: visible;
+ }
+
+ .StatisBox {
+     width: 16%;
+     background-color: transparent;
+ }
+
+ .StatisValue {
+     text-align: center;
+     height: auto;
+     line-height: 22px;
+     font-size: 20px;
+     white-space: nowrap;
+     overflow: visible;
+     padding: 5px 0;
+     box-sizing: border-box;
+ }
+
+ .StatisImage {
+     width: 80%;
+     margin: 0 10%;
+     transition: all 0.7s ease;
+ }
+
+ .StatisImage:hover {
+     box-shadow: -1px 1px 2px gray;
+     scale: 1.1;
+     transition: all 0.35s ease;
+ }
+
+ /* Statistical end */
+
+ .outlinks {
+     width: 100%;
+     height: 100px;
+     min-height: 100px;
+     max-height: 120px;
+     overflow: hidden;
+     padding: 15px 0 0;
+     display: flex;
+     align-items: flex-end;
+ }
+
+ .scroll-wrap {
+     height: calc(100% - 15px);
+     display: flex;
+     gap: 2%;
+     width: 100%;
+     animation: scroll 40s linear infinite;
+     flex-shrink: 0;
+ }
+
+ .outlinks:hover .scroll-wrap {
+     animation-play-state: paused;
+ }
+
+ @keyframes scroll {
+     0% {
+         transform: translateX(0);
+     }
+
+     100% {
+         transform: translateX(-115.5%);
+     }
+ }
+
+ .outlinks a {
+     width: 150px;
+     min-width: calc((100% - 3 * 2%) / 3.5);
+     flex-shrink: 0;
+     display: inline-block;
+     overflow: hidden;
+     text-align: center;
+     line-height: 65px;
+     font-size: 24px;
+     font-weight: bold;
+     color: #fff;
+     transition: all 0.35s ease;
+     border-radius: 4px;
+ }
+
+ .outlinks:hover a {
+     box-shadow: none;
+ }
+
+ .outlinks a:hover {
+     color: #000;
+     border-radius: 15px;
+     box-shadow: 0 0 2px #000;
+     text-shadow: none;
+     font-weight: normal;
+     transform: scale(0.9);
+ }
+
+ .outlinks a img {
+     height: 100%;
+     width: 100%;
+     object-fit: contain;
+ }

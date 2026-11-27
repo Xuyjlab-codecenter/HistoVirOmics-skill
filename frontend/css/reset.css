@@ -1,0 +1,55 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+.container {
+    width: 76%;
+    margin: 0 auto;
+    padding: 0 16px;
+    overflow: hidden;
+    min-width: 1200px;
+    width: 62.5%;
+}
+
+.flex {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.icon {
+    width: 16px;
+    height: 16px;
+    vertical-align: middle;
+    fill: currentColor;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+
+a {
+    text-decoration: none !important;
+    color: #F6F9F9;
+}
+
+a:hover {
+    text-decoration: none !important;
+    opacity: 0.8;
+}
+
+input{
+    border: none;
+    outline: none;
+}
+
+ #foot {
+     height: 50px;
+     line-height: 50px;
+     /* text-indent: 3rem; */
+     text-align: center;
+     color: #939598;
+ }
+
+ 

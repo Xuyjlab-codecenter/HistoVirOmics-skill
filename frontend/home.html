@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+    <html lang="en">
+
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>HistoVirOmics_mainPage</title>
+
+        <link rel="icon" type="image/x-icon" href="/favicon.ico">
+        <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
+        <link rel="stylesheet" href="css/reset.css">
+        <link rel="stylesheet" href="css/home.css">
+        <script src="js/search/search_font_icon.js"></script>
+        <style>
+            #navpng {
+                display: grid;
+                place-items: center;
+                max-width: 100%;
+            }
+
+            #navpng img {
+                grid-area: 1 / 1 / 1 / 1;
+                transition: opacity 1.5s ease-in-out;
+                opacity: 0;
+                pointer-events: none;
+                display: block;
+                object-fit: fill;
+            }
+
+            #navpng img.active {
+                opacity: 1;
+                pointer-events: auto;
+            }
+        </style>
+        
+    </head>
+
+    <body>
+        <div id="navigation" class="flex">
+            <div id="logo">
+                <img src="data/static/HomePage/pagelogo_small.png" alt="HVO" style="width: 100px; border-radius: 50%;">
+                <img src="data/static/HomePage/logo_final_small.png" alt="HistoVisOmics" style="width: 371px;">
+            </div>
+            <div id="nav-menu" class="flex">
+                <a href="analysis.html" style="display: flex; align-items: center; gap: 8px;">
+                    <svg class="icon">
+                        <use xlink:href="#icon-fangdajing"></use>
+                    </svg>
+                    <span>Analysis</span>
+                </a>
+                <a href="samples.html">
+                    <div>Samples</div>
+                </a>
+                <a href="download.html" target="_blank">
+                    <div>Download</div>
+                </a>
+                <a href="help.html" target="_blank">
+                    <div>Help</div>
+                </a>
+            </div>
+        </div>
+
+        <div id="navpng">
+            <img src="data/static/HomePage/banner.png" alt="banner.png" style="border-radius: 0;">
+            <img src="data/static/HomePage/banner2.png" alt="banner.png" style="border-radius: 0;">
+            <img src="data/static/HomePage/banner3.png" alt="banner.png" style="border-radius: 0;">
+        </div>
+
+        <div id="HisVOExplorer" class="container">
+            <div class="subtitle">
+                HistoVisOmics Explorer
+            </div>
+            <div id="DescriptArea" style="position: relative;">
+                <div id="HVODescription">
+                    You can explore the H&E-stained pathological sections of your interest and visualize the
+                    corresponding data and functions,
+                    including multiplex fluorescent staining, spatial transcriptomics, metabolic pathway activity
+                    scores, cell segmentation , and tissue region annotation.
+                </div>
+                <a id="Template" href="#" target="_blank">
+                    Explore spatial analysis <span> demo </span>
+                </a>
+                <a href="samples.html" style="margin-left: 18px; color: #2f5d3a; font-weight: 600;">
+                    Browse all samples <span>&rarr;</span>
+                </a>
+            </div>
+
+            <div class="flex" style="border-radius: 8px;">
+
+                <div id="ExplorerDisplay1" class="flex">
+
+                    <div class="Explorerbox">
+                        <div class="title">H&E</div>
+                        <div class="images">
+                            <img src="data/static/HomePage/reupdata/HE.png" alt="HE.png">
+                        </div>
+                    </div>
+
+                    <div class="Explorerbox">
+                        <div class="title">Cell Parameters</div>
+                        <div class="images">
+                            <img src="data/static/HomePage/reupdata/Cell_parameters.png" alt="Cell_parameters.png"
+                                style="height: auto;">
+                        </div>
+                    </div>
+
+                    <div class="Explorerbox">
+                        <div class="title">MIF</div>
+                        <div class="images">
+                            <img src="data/static/HomePage/reupdata/MIF.png" alt="MIF.png">
+                        </div>
+                    </div>
+
+                </div>
+
+                <div id="workflow_1" class="flex">
+                    <img src="data/static/HomePage/workflow2.png" alt="workflow1 404 ">
+                </div>
+
+                <div id="ExplorerDisplay2" class="flex">
+
+                    <div class="Explorerbox">
+                        <div class="title">ST</div>
+                        <div class="images">
+                            <img src="data/static/HomePage/reupdata/ST.png" alt="ST.png">
+                        </div>
+                    </div>
+
+                    <div class="Explorerbox">
+                        <div class="title">Metabolism</div>
+                        <div class="images">
+                            <img src="data/static/HomePage/reupdata/Metabolism.png" alt="Metabolism.png">
+                        </div>
+                    </div>
+
+                    <div class="Explorerbox">
+                        <div class="title">Texture Clustering</div>
+                        <div class="images">
+                            <img src="data/static/HomePage/reupdata/Texture_Clustering.png"
+                                alt="Texture_Clustering.png">
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div id="ExplorerDisplay3" class="flex">
+
+                <div class="Explorerbox">
+                    <div class="title">Region Annotation</div>
+                    <div class="images">
+                        <img src="data/static/HomePage/reupdata/Region_Annotation.png" alt="Region_Annotation.png">
+                    </div>
+                </div>
+
+                <div class="Explorerbox">
+                    <div class="title">Cell Density Distribution</div>
+                    <div class="images">
+                        <img src="data/static/HomePage/reupdata/Cell_Density_Distribution.png"
+                            alt="Cell_Density_Distribution.png">
+                    </div>
+                </div>
+
+                <div class="Explorerbox">
+                    <div class="title">Mechanical stress</div>
+                    <div class="images">
+                        <img src="data/static/HomePage/reupdata/Mechanical_stress.png" alt="Mechanical_stress.png">
+                    </div>
+                </div>
+
+                <div class="Explorerbox">
+                    <div class="title">mRNA-Protein Correlation</div>
+                    <div class="images">
+                        <img src="data/static/HomePage/reupdata/mRNA-Protein_Correlation.png"
+                            alt="Protein_Correlation.png">
+                    </div>
+                </div>
+
+                <div class="Explorerbox">
+                    <div class="title" style="max-width: 135px;">Heterogeneous Region dentification</div>
+                    <div class="images">
+                        <img src="data/static/HomePage/reupdata/Heterogeneous_Region_dentification.png"
+                            alt="Heterogeneous_Region_dentification.png">
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        <div id="DownTask" class="container">
+            <h2 class="subtitle">Downstream Tasks</h2>
+
+            <style>
+                .row {
+                    display: flex;
+                    padding-left: 4%;
+                    margin: 15px 0;
+                    align-items: flex-start;
+                }
+
+                .video-box {
+                    width: 54%;
+                    min-height: 300px;
+                    position: relative;
+                    overflow: hidden;
+                    flex-shrink: 0;
+                    background-color: #333;
+                }
+
+                .video-box video {
+                    width: 100%;
+                    height: 100%;
+                    display: block;
+                    object-fit: contain;
+                }
+
+                .resize-handle {
+                    position: absolute;
+                    bottom: 0;
+                    width: 18px;
+                    height: 18px;
+                    background: rgba(100, 100, 100, 0.6);
+                }
+
+                .handle-right {
+                    right: 0;
+                    cursor: se-resize;
+                    box-shadow: -1px -1px 5px white;
+                }
+
+                .handle-left {
+                    left: 0;
+                    cursor: sw-resize;
+                    box-shadow: 1px -1px 5px white;
+                }
+
+                .desc {
+                    width: 42%;
+                    padding: 0 3%;
+                    font-size: 22px;
+                    color: #9FA0A0;
+                    font-weight: 400;
+                    flex: 1;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    text-indent: 2.5rem;
+                    text-align: justify;
+                }
+            </style>
+            <!-- test1 -->
+            <div class="row">
+                <div class="video-box" id="videoWrap1">
+                    <video class="demo-video" src="data/static/Analysis_show/ROI_AnalysisShow.mp4" loop muted
+                        preload="none" playsinline></video>
+                    <div class="resize-handle handle-right" id="resizeHandle1"></div>
+                </div>
+                <div class="desc">
+                    Select one region of interest(ROI) on the
+                    tissue,and HistoVisOmics can perform a
+                    series of comparative downstream analyses
+                    between the selected region and the
+                    remaining regions.</div>
+            </div>
+
+            <!-- test2 -->
+            <div class="row" style="margin-top: 60px;padding-left: 0; padding-right: 4%;">
+                <div class="desc">
+                    Users can select and specify their desired
+                    start and end points. HistoVirOmics can
+                    calculate changes in various indicators
+                    at all sites along the trajectory and visualize
+                    the results.</div>
+                <div class="video-box" id="videoWrap2">
+                    <video class="demo-video" src="data/static/Analysis_show/Trajectory_AnalysisShow.mp4" loop muted
+                        preload="none" playsinline></video>
+                    <div class="resize-handle handle-left" id="resizeHandle2"></div>
+                </div>
+            </div>
+            <!-- handlejs -->
+            <script>
+                (function () {
+                    const RATIO = 2;               
+                    const MIN_W = 300;
+                    const MAX_W = 1100;
+
+                    function initDrag(wrapId, handleId, direction) {
+                        const wrap = document.getElementById(wrapId);
+                        const handle = document.getElementById(handleId);
+                        if (!wrap || !handle) return;
+
+                        let isDrag = false;
+                        let startX, startW;
+
+                        handle.addEventListener('mousedown', function (e) {
+                            isDrag = true;
+                            startX = e.clientX;
+                            startW = wrap.clientWidth;
+                            e.preventDefault();
+                        });
+
+                        document.addEventListener('mousemove', function (e) {
+                            if (!isDrag) return;
+
+                            let newW = startW + direction * (e.clientX - startX);
+                            newW = Math.max(MIN_W, Math.min(MAX_W, newW));
+                            const newH = newW / RATIO;
+
+                            wrap.style.width = newW + 'px';
+                            wrap.style.height = newH + 'px';
+                        });
+
+                        document.addEventListener('mouseup', function () {
+                            isDrag = false;
+                        });
+                    }
+
+                    // test1
+                    initDrag('videoWrap1', 'resizeHandle1', 1);
+                    // test2
+                    initDrag('videoWrap2', 'resizeHandle2', -1);
+                })();
+            </script>
+        </div>
+
+        <div id="Statistical" class="container">
+            <h2 class="subtitle">Statistical</h2>
+            <div class="flex" style=" border-radius: 8px;">
+                <div class="StatisBox">
+                    <div class="StatisValue">
+                        <div>H&E:</div>
+                        <div>1,007</div>
+                    </div>
+                    <div class="StatisImage">
+                        <img src="data/static/HomePage/Statistical1.png" alt="Statistical1.png">
+                    </div>
+                </div>
+                <div class="StatisBox">
+                    <div class="StatisValue">
+                        <div>Cells:</div>
+                        <div>80,271,363</div>
+                    </div>
+                    <div class="StatisImage">
+                        <img src="data/static/HomePage/Statistical5.png" alt="Statistical5.png">
+                    </div>
+                </div>
+                <div class="StatisBox">
+                    <div class="StatisValue">
+                        <div>Pixels:</div>
+                        <div>76,537,040,968</div>
+                    </div>
+                    <div class="StatisImage">
+                        <img src="data/static/HomePage/reupdata/Pixels.png" alt="Statistical6.png">
+                    </div>
+                </div>
+                <div class="StatisBox">
+                    <div class="StatisValue">
+                        <div>Genes:</div>
+                        <div>15,414</div>
+                    </div>
+                    <div class="StatisImage">
+                        <img src="data/static/HomePage/Statistical2.png" alt="Statistical2.png">
+                    </div>
+                </div>
+                <div class="StatisBox">
+                    <div class="StatisValue">
+                        <div>Proteins:</div>
+                        <div>50</div>
+                    </div>
+                    <div class="StatisImage">
+                        <img src="data/static/HomePage/Statistical3.png" alt="Statistical3.png">
+                    </div>
+                </div>
+                <div class="StatisBox">
+                    <div class="StatisValue">
+                        <div>Metabolic Pathways:</div>
+                        <div>84</div>
+                    </div>
+                    <div class="StatisImage">
+                        <img src="data/static/HomePage/Statistical4.png" alt="Statistical4.png">
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- links -->
+        <div style="width: 100%;height: 100px; border-bottom: 1px solid #e8e8e8;">
+
+            <div class="container">
+                <div class="outlinks">
+                    <div class="scroll-wrap">
+                        <a href="https://www.cancer.gov/ccg/research/genome-sequencing/tcga" target="_blank">
+                            <img src="data/static/outlinks/tcga.png"
+                                style="width:100%; height:100%; background:transparent;">
+                        </a>
+                        <a href="http://bio-bigdata.hrbmu.edu.cn/SDMap/" target="_blank">
+                            <img src="data/static/outlinks/sdmap.png"
+                                style="width:100%; height:100%; background:transparent;">
+                        </a>
+                        <a href="https://bio-bigdata.hrbmu.edu.cn/SPathDB/" target="_blank">
+                            <img src="data/static/outlinks/spathdb.png"
+                                style="width:100%; height:100%; background:transparent;">
+                        </a>
+                        <a href="https://clue.io/data/CMap2020#LINCS2020" target="_blank">
+                            <img src="data/static/outlinks/cmap.png"
+                                style="width:100%; height:100%; background:transparent;">
+                        </a>
+
+                        <a href="https://www.cancer.gov/ccg/research/genome-sequencing/tcga" target="_blank">
+                            <img src="data/static/outlinks/tcga.png"
+                                style="width:100%; height:100%; background:transparent;">
+                        </a>
+                        <a href="http://bio-bigdata.hrbmu.edu.cn/SDMap/" target="_blank">
+                            <img src="data/static/outlinks/sdmap.png"
+                                style="width:100%; height:100%; background:transparent;">
+                        </a>
+                        <a href="https://bio-bigdata.hrbmu.edu.cn/SPathDB/" target="_blank">
+                            <img src="data/static/outlinks/spathdb.png"
+                                style="width:100%; height:100%; background:transparent;">
+                        </a>
+                        <a href="https://clue.io/data/CMap2020#LINCS2020" target="_blank">
+                            <img src="data/static/outlinks/cmap.png"
+                                style="width:100%; height:100%; background:transparent;">
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="foot" class="container">Copyright 2026 @ HMU. College of Bioinformatics Science and Technology, Harbin,
+            China.</div>
+
+
+    </body>
+    <script src="js/jquery.min.js"></script>
+    <script>
+        $(function () {
+            // $("#Template").attr("href", "module.html?slice=436135e6-9f92-4e9c-97c5-fea3f0ec5199")
+            $("#Template").attr("href", "module.html?slice=b1e6fdea-0ebc-49a0-b19c-5a5de7794313")
+            const container = document.getElementById('navpng');
+            const images = container.querySelectorAll('img');
+            if (images.length < 2) return;   
+
+            let currentIndex = 0;
+            let intervalId = null;
+            const SWITCH_INTERVAL_MS = 2500;   
+
+            function switchToImage(index) {
+                images.forEach(img => img.classList.remove('active'));
+                images[index].classList.add('active');
+                currentIndex = index;
+            }
+
+            function nextImage() {
+                const next = (currentIndex + 1) % images.length;
+                switchToImage(next);
+            }
+
+            function startCarousel() {
+                if (intervalId) clearInterval(intervalId);
+                intervalId = setInterval(nextImage, SWITCH_INTERVAL_MS);
+            }
+
+            function stopCarousel() {
+                if (intervalId) {
+                    clearInterval(intervalId);
+                    intervalId = null;
+                }
+            }
+
+            switchToImage(0);
+            startCarousel();
+
+            container.addEventListener('mouseenter', stopCarousel);
+            container.addEventListener('mouseleave', startCarousel);
+
+            document.addEventListener('visibilitychange', function () {
+                if (document.hidden) {
+                    stopCarousel();
+                } else {
+                    startCarousel();
+                }
+            });
+        })
+
+        // The two demo videos are ~20-38 MB each.  preload="none" keeps them
+        // out of the initial page load; play only while they are on screen.
+        ;(function () {
+            var videos = Array.prototype.slice.call(document.querySelectorAll('video.demo-video'));
+            if (!videos.length) return;
+            function maybePlay() {
+                var vh = window.innerHeight || document.documentElement.clientHeight;
+                videos.forEach(function (v) {
+                    var r = v.getBoundingClientRect();
+                    var visible = r.top < vh + 200 && r.bottom > -200;
+                    if (visible) {
+                        var p = v.play();
+                        if (p && p.catch) p.catch(function () {});
+                    } else {
+                        v.pause();
+                    }
+                });
+            }
+            window.addEventListener('scroll', maybePlay, { passive: true });
+            window.addEventListener('resize', maybePlay);
+            window.addEventListener('load', function () { setTimeout(maybePlay, 0); });
+            setTimeout(maybePlay, 300);
+        })();
+    </script>
+
+    </html>

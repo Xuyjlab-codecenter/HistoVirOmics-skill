@@ -1,0 +1,1861 @@
+<!DOCTYPE html>
+    <html>
+
+    <head>
+        <meta charset="UTF-8" />
+        <title>Analysis_page</title>
+
+        <link rel="icon" type="image/x-icon" href="/favicon.ico">
+        <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link rel="stylesheet" href="css/module.css" />
+        <link rel="stylesheet" href="plugins/czload/czload2.css">
+        <script src="./plugins/icon/icon0.js"></script>
+        
+    </head>
+
+    <body>
+        <div id="rootcontainer">
+            <div id="histoSquireContainer">
+                <div id="histo">Histo</div>
+                <div id="square">
+                    <div>
+                        <div class="tisselc">
+                            <div>select tissue type</div>
+                            <svg class="icon icon-xiala">
+                                <use xlink:href="#icon-icon-xiala"></use>
+                            </svg>
+                        </div>
+                        <div class="tissues">tumor</div>
+                        <div class="tissues">immunity</div>
+                        <div class="tissues">mesenchyme</div>
+                    </div>
+                    <div>
+                        <div style="display: flex;">
+                            <span>&nbsp;current:&nbsp;&nbsp;</span>
+                            <div id="tis_type"></div>
+                        </div>
+
+                        <input id="threshold" type="text" name="threshold" placeholder="0-1 threshold"
+                            autocomplete="off">
+                    </div>
+                    <div id="custom_submit" onclick="loadHistoBox()"
+                        style="width: 100%;height: 35px;line-height: 35px; text-align: center; background-color: rgb(60, 100, 69); color: white;cursor: pointer;">
+                        submit</div>
+                </div>
+            </div>
+            <div id="lixuePreScoreSwitch_container">
+                <div id="lixuePreScoreSwitch">3D Stress</div>
+                <div id="pressureBox_container">
+                    <div id="pressure_ave" class="pressureBox">Average score</div>
+                    <div id="pressure_gus" class="pressureBox">Gauss score</div>
+                </div>
+            </div>
+            <iframe id="Htplay" src=""></iframe>
+            <div id="Lixueplay">
+                <iframe id="lixue_ave" src="" class="lxplay"></iframe>
+                <iframe id="lixue_gus" src="" class="lxplay"></iframe>
+            </div>
+            <!-- download -->
+            <div id="download_slice"
+                style="position: absolute; top: 0.5rem; left: 65vw; z-index: 3; cursor: pointer ;color: #A6A6A6;">
+                <svg class="icon" style="width: 30px; height: 30px;">
+                    <use xlink:href="#icon-xiazai"></use>
+                </svg>
+            </div>
+            <!-- download -->
+            <!-- sample navigation: browse all slices and move prev/next -->
+            <div id="sampleNav">
+                <a id="samplePrev" class="sampleNav-btn" href="#" title="Previous sample">&lsaquo; Prev</a>
+                <a id="sampleList" class="sampleNav-btn" href="samples.html" target="_blank"
+                    title="Browse all samples">Samples <span id="samplePos"></span></a>
+                <a id="sampleNext" class="sampleNav-btn" href="#" title="Next sample">Next &rsaquo;</a>
+            </div>
+            <!-- <div id="resultAna"></div> -->
+            <div id="elevator">
+                <div id="gene" class="active">Gene</div>
+                <div id="path">Metabolism</div>
+                <div id="ncluster">Texture</div>
+                <div id="cellinfo">Cell</div>
+                <div id="dys-translation">Coupling</div>
+                <div id="lixue">Stress</div>
+            </div>
+            <!-- loading style 2 -->
+            <div id="waitloading_container" class="active">
+                <!-- czload component -->
+                <div class="czload_container">
+                    <div class="czld">
+                        <div class="ldcz_bg-layer">
+                            <div class="ldcz_bg-grid"></div>
+                            <span class="ldcz_bg-particle"></span><span class="ldcz_bg-particle"></span><span
+                                class="ldcz_bg-particle"></span>
+                            <span class="ldcz_bg-particle"></span><span class="ldcz_bg-particle"></span><span
+                                class="ldcz_bg-particle"></span>
+                            <span class="ldcz_bg-particle"></span><span class="ldcz_bg-particle"></span>
+                        </div>
+
+                        <div class="ldcz_main-stage">
+                            <!-- tissue section -->
+                            <div class="ldcz_slice-area">
+                                <div class="ldcz_slice-base"></div>
+                                <div class="ldcz_grid-lines"></div>
+                                <div class="ldcz_scan-line"></div>
+                                <div class="ldcz_tiles-layer" id="ldcz_tilesLayer"></div>
+                            </div>
+
+                            <!-- Data streamline -->
+                            <div class="ldcz_data-stream"></div>
+
+                            <!-- AIChip (reserved replacement position) -->
+                            <div class="ldcz_chip-container">
+                                <div class="ldcz_chip-glow"></div>
+                                <!-- Default SVG chip. If you need to replace it, please remove the img annotation below and set src -->
+                                <svg class="ldcz_chip-default" viewBox="0 0 100 100">
+                                    <rect x="25" y="25" width="50" height="50" rx="6" fill="none"
+                                        stroke="rgba(200,170,255,0.9)" stroke-width="2.5" />
+                                    <path
+                                        d="M15,35 L25,35 M15,50 L25,50 M15,65 L25,65 M75,35 L85,35 M75,50 L85,50 M75,65 L85,65"
+                                        stroke="rgba(200,170,255,0.7)" stroke-width="2" />
+                                    <circle cx="50" cy="50" r="14" fill="none" stroke="rgba(255,255,255,0.4)"
+                                        stroke-width="1.2" />
+                                    <circle cx="50" cy="50" r="6" fill="rgba(255,255,255,0.9)" />
+                                    <path d="M30,30 L42,42 M58,58 L70,70 M30,70 L42,58 M58,42 L70,30"
+                                        stroke="rgba(180,150,255,0.7)" stroke-width="2" />
+                                </svg>
+                                <!-- Custom image: Cancel the comments below and set src to replace the chip icon -->
+                                <img class="ldcz_chip-custom" src="data/static/HomePage/logo_final_small.png" alt="AI Chip"
+                                    style="display:block;" />
+
+                                <!-- Molecular burst layer (from the right side of the chip outward) -->
+                                <div class="ldcz_molecules-layer">
+                                    <!-- Ordinary molecular particles, using variables to control flight direction and distance -->
+                                    <span class="ldcz_molecule ldcz_mol-dna"
+                                        style="--ldcz_drift-x: 160px; --ldcz_drift-y: -60px; animation-delay: 0s;"></span>
+                                    <span class="ldcz_molecule ldcz_mol-rna"
+                                        style="--ldcz_drift-x: 130px; --ldcz_drift-y: 70px; animation-delay: 0.25s;"></span>
+                                    <span class="ldcz_molecule ldcz_mol-protein"
+                                        style="--ldcz_drift-x: 180px; --ldcz_drift-y: 20px; animation-delay: 0.5s;"></span>
+                                    <span class="ldcz_molecule ldcz_mol-metab"
+                                        style="--ldcz_drift-x: 150px; --ldcz_drift-y: -80px; animation-delay: 0.75s;"></span>
+                                    <span class="ldcz_molecule ldcz_mol-epi"
+                                        style="--ldcz_drift-x: 190px; --ldcz_drift-y: 50px; animation-delay: 1.0s;"></span>
+
+                                    <img class="ldcz_molecule_cus ldcz_mol-dna_cus" src="plugins/czload/source/mol1.png"
+                                        alt="DNA"
+                                        style="--ldcz_drift-x: 150px; --ldcz_drift-y: -50px; animation-delay: 1.25s;">
+                                    <img class="ldcz_molecule_cus ldcz_mol-rna_cus" src="plugins/czload/source/mol2.png"
+                                        alt="RNA"
+                                        style="--ldcz_drift-x: 120px; --ldcz_drift-y: 65px; animation-delay: 1.5s;">
+                                    <img class="ldcz_molecule_cus ldcz_mol-protein_cus"
+                                        src="plugins/czload/source/mol3.png" alt="protein"
+                                        style="--ldcz_drift-x: 170px; --ldcz_drift-y: 30px; animation-delay: 1.75s;">
+                                    <img class="ldcz_molecule_cus ldcz_mol-metab_cus"
+                                        src="plugins/czload/source/mol4.png" alt="metabolite"
+                                        style="--ldcz_drift-x: 140px; --ldcz_drift-y: -70px; animation-delay: 2.0s;">
+                                    <img class="ldcz_molecule_cus ldcz_mol-epi_cus" src="plugins/czload/source/mol5.png"
+                                        alt="epigenetics"
+                                        style="--ldcz_drift-x: 180px; --ldcz_drift-y: 45px; animation-delay: 2.25s;">
+                                    <img class="ldcz_molecule_cus ldcz_mol-dna_cus" src="plugins/czload/source/mol6.png"
+                                        alt="DNA2"
+                                        style="--ldcz_drift-x: 130px; --ldcz_drift-y: -65px; animation-delay: 2.5s;">
+                                    <img class="ldcz_molecule_cus ldcz_mol-rna_cus" src="plugins/czload/source/mol7.png"
+                                        alt="RNA2"
+                                        style="--ldcz_drift-x: 160px; --ldcz_drift-y: 75px; animation-delay: 2.75s;">
+
+
+                                    <span class="ldcz_molecule ldcz_mol-dna"
+                                        style="--ldcz_drift-x: 145px; --ldcz_drift-y: -30px; animation-delay: 3s;"></span>
+                                    <span class="ldcz_molecule ldcz_mol-rna"
+                                        style="--ldcz_drift-x: 115px; --ldcz_drift-y: 55px; animation-delay: 3.25s;"></span>
+                                    <span class="ldcz_molecule ldcz_mol-protein"
+                                        style="--ldcz_drift-x: 175px; --ldcz_drift-y: -50px; animation-delay: 3.5s;"></span>
+                                    <span class="ldcz_molecule ldcz_mol-metab"
+                                        style="--ldcz_drift-x: 155px; --ldcz_drift-y: -25px; animation-delay: 3.75s;"></span>
+                                    <span class="ldcz_molecule ldcz_mol-epi"
+                                        style="--ldcz_drift-x: 200px; --ldcz_drift-y: 60px; animation-delay: 4s;"></span>
+                                    <!-- Attempt the DNA double helix effect (two particles that are close together) -->
+                                    <div class="ldcz_mol-dna-pair"
+                                        style="left:50%; top:50%; animation: ldcz_flyRight 2.8s ease-out infinite; animation-delay: 0.8s; --ldcz_drift-x: 140px; --ldcz_drift-y: -45px;">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Progress indicator -->
+                        <div class="ldcz_progress-section">
+                            <div class="ldcz_progress-dots">
+                                <span class="ldcz_progress-dot ldcz_dot1"></span>
+                                <span class="ldcz_progress-dot ldcz_dot2"></span>
+                                <span class="ldcz_progress-dot ldcz_dot3"></span>
+                                <span class="ldcz_progress-dot ldcz_dot4"></span>
+                                <span class="ldcz_progress-dot ldcz_dot5"></span>
+                                <span class="ldcz_progress-dot ldcz_dot6"></span>
+                            </div>
+                            <div class="ldcz_progress-bar-track">
+                                <div class="ldcz_progress-bar-fill"></div>
+                                <div class="ldcz_progress-shine"></div>
+                            </div>
+                        </div>
+
+                        <!-- Text description during loading -->
+                        <div class="ldcz_progress-section ldcz_progress-text">
+                            On first launch, all components and data of HistoVirOmics Explorer will be loaded
+                            automatically. Once loading is complete, you can use all tools instantly, with the process
+                            taking approximately 30 seconds.
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- loadHistoBox suolve -->
+            <div
+                style="position: absolute; bottom: 16px; left: 45px; width: 252px; height: 250px;display: none;z-index: 3;border-radius: 5px; overflow: hidden;">
+                <div style="width: 20px; height: 20px; background-color: #999;text-align: center; line-height: 20px; position: absolute; top: 0; right: 5px; cursor: pointer;"
+                    onclick="this.parentElement.style.display='none';">X</div>
+                <img src="" id="histoBoxImg"
+                    style="display: block; width: 100%; height:calc(100% - 10px); object-fit: contain;">
+            </div>
+            <!-- root1>pathway_description -->
+            <div id="pwy_descripContainer">
+                <div id="pwy_name"></div>
+                <div id="pwy_description"></div>
+            </div>
+            <!-- root -->
+            <div id="root" class="activate"></div>
+            <div id="root1"></div>
+            <div id="root2"></div>
+            <div id="root3"></div>
+            <div id="root4"></div>
+            <div id="root5"></div>
+        </div>
+        <!--  -->
+        <div id="analysisArea">
+
+            <div id="sliceInfo">
+                <div id="sliceTitle">
+                    <span class="subtitle">Sample information</span>
+                    <svg class="icon icon-download">
+                        <use xlink:href="#icon-icon-xiala"></use>
+                    </svg>
+                </div>
+                <div style="font-size: 18px; color: #B9B9B9;margin-bottom: 12px;">
+                    <div>Name:</div>
+                    <span id="sample_name">sample_name</span>
+                </div>
+
+                <!-- long part  -->
+                <div id="info_p1">
+                    <div class="sliceInfo_line">
+                        <div class="line_left">Primary_site</div>
+                        <div id="cases.primary_site" class="line_right">info col_2</div>
+                    </div>
+                    <div class="sliceInfo_line">
+                        <div class="line_left">Disease</div>
+                        <div id="cases.disease_type" class="line_right">info col_9</div>
+                    </div>
+                </div>
+
+                <!-- short part  -->
+                <div id="info_p2">
+                    <div class="sliceInfo_line">
+                        <div class="line_left">Age(days)</div>
+                        <div id="age_at_diagnosis" class="line_right">info col_3</div>
+                    </div>
+                    <div class="sliceInfo_line">
+                        <div class="line_left">Gender</div>
+                        <div id="demographic.gender" class="line_right">info col_4</div>
+                    </div>
+                    <div class="sliceInfo_line">
+                        <div class="line_left">Vital Status</div>
+                        <div id="demographic.vital_status" class="line_right">info col_5</div>
+                    </div>
+                    <div class="sliceInfo_line">
+                        <div class="line_left">Clinical Stage</div>
+                        <div id="diagnoses.ajcc_clinical_stage" class="line_right">info col_6</div>
+                    </div>
+                    <div class="sliceInfo_line">
+                        <div class="line_left">Metastasis</div>
+                        <div id="diagnoses.metastasis_at_diagnosis" class="line_right">info col_7</div>
+                    </div>
+                    <div class="sliceInfo_line">
+                        <div class="line_left">Lymphatic Invasion</div>
+                        <div id="pathology_details.lymphatic_invasion_present" class="line_right">info col_8</div>
+                    </div>
+                </div>
+
+                <!-- gene mutation & drug history -->
+                <div id="gene_mutation">
+                    <div class="sliceInfo_line">
+                        <div class="line_left" style="color: #f0e8eb;">Gene</div>
+                        <div class="line_right">Variant Type</div>
+                    </div>
+                </div>
+
+                <div id="drug_history">
+                    <div class="sliceInfo_line">
+                        <div class="line_left" style="color: #f0e8eb;">Drug History</div>
+                        <div class="line_right"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="resultArea">
+                <div id="resultArea_tab">
+                    <div class="active">Statistics</div>
+                    <div id="analysis">ROI Analysis</div>
+                    <div id="tra_analysis">Trajectory Analysis</div>
+                    <div>Proteins</div>
+                </div>
+
+                <div id="ReArea" style="position: relative;">
+                    <div id="spot_ReArea">
+                        <div id="deprotein_container" style="position: relative;">
+                            <div id="deprotein"></div>
+                            <div>DEPs</div>
+                        </div>
+                        <div id="volcano_container">
+                            <div id="volcano"></div>
+                            <div>DEGs</div>
+                        </div>
+                        <div id="Metabolic_container">
+                            <div id="Metabolic"></div>
+                            <div>DEMs</div>
+                        </div>
+                        <div id="Medicationinfo"></div>
+                        <div id="Cellanalysis">
+                            <div>
+                                <div class="module_title">
+                                    Cellular Morphological Features
+                                </div>
+                                <div class="three_bplot">
+                                    <div class="celldiffer">
+                                        <div class="notablePmark"> </div>
+                                        <div id="cellresult1"></div>
+                                        <div
+                                            style="width: 100%;height: 60px; color: white;font-size: 16px; text-align: center; line-height: 50px;">
+                                            Nucleus: Area</div>
+                                        <div class="mask">
+                                            <div class="dots-bars-6"></div>
+                                        </div>
+                                    </div>
+                                    <div class="celldiffer">
+                                        <div class="notablePmark"> </div>
+                                        <div id="cellresult2"></div>
+                                        <div
+                                            style="width: 100%;height: 60px; color: white;font-size: 16px; text-align: center; line-height: 50px;">
+                                            Cell: Area</div>
+                                        <div class="mask">
+                                            <div class="dots-bars-6"></div>
+                                        </div>
+                                    </div>
+                                    <div class="celldiffer">
+                                        <div class="notablePmark"> </div>
+                                        <div id="cellresult3"></div>
+                                        <div
+                                            style="width: 100%;display: flex;align-items: center; color: white;font-size: 16px; text-align: center; line-height: 29px;">
+                                            Nucleus/Cell area ratio</div>
+                                        <div class="mask">
+                                            <div class="dots-bars-6"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="three_bplot">
+                                    <div class="celldiffer">
+                                        <div class="notablePmark"> </div>
+                                        <div id="cellresult4"></div>
+                                        <div
+                                            style="width: 100%;height: 60px; color: white;font-size: 16px; text-align: center; line-height: 50px;">
+                                            Nucleus: Circularity</div>
+                                        <div class="mask">
+                                            <div class="dots-bars-6"></div>
+                                        </div>
+                                    </div>
+                                    <div class="celldiffer">
+                                        <div class="notablePmark"> </div>
+                                        <div id="cellresult5"></div>
+                                        <div
+                                            style="width: 100%;height: 60px; color: white;font-size: 16px; text-align: center; line-height: 50px;">
+                                            Cell: Eccentricity</div>
+                                        <div class="mask">
+                                            <div class="dots-bars-6"></div>
+                                        </div>
+                                    </div>
+                                    <div class="celldiffer">
+                                        <div class="notablePmark"> </div>
+                                        <div id="cellresult6"></div>
+                                        <div
+                                            style="width: 100%;height: 60px;color: white;font-size: 16px; text-align: center; line-height: 50px;">
+                                            Cell: Circularity</div>
+                                        <div class="mask">
+                                            <div class="dots-bars-6"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- survival -->
+                            <div class="three_bplot" style="padding-right: 12px; height: 50%;flex-direction: column;">
+                                <div id="survival_container">
+                                    <div id="survival"></div>
+                                    <div
+                                        style="width: 100%; height: 10%;color: #fff; text-align: center;font-weight: bold; font-size: 20px;">
+                                        Prognostic Assessment for Selected ROI
+                                    </div>
+                                    <div class="survival_mask">
+                                        <div class="dots-bars-6"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="three_bplot" style="height: 50%; background-color: #242424;border-radius: 5px;">
+                                <div class="module_title">
+                                    H&E Staining OD Metrics</div>
+                                <div class="celldiffer">
+                                    <div class="notablePmark"> </div>
+                                    <div id="cellresult7"></div>
+                                    <div
+                                        style="width: 100%;height: 60px; color: white;font-size: 16px; text-align: center; line-height: 22px;">
+                                        Nucleus: Hematoxylin OD mean</div>
+                                    <div class="mask">
+                                        <div class="dots-bars-6"></div>
+                                    </div>
+                                </div>
+                                <div class="celldiffer">
+                                    <div class="notablePmark"> </div>
+                                    <div id="cellresult8"></div>
+                                    <div
+                                        style="width: 100%;height: 60px; color: white;font-size: 16px; text-align: center; line-height: 22px;">
+                                        Cytoplasm: Eosin OD mean</div>
+                                    <div class="mask">
+                                        <div class="dots-bars-6"></div>
+                                    </div>
+                                </div>
+                                <div class="celldiffer">
+                                    <div class="notablePmark"> </div>
+                                    <div id="cellresult9"></div>
+                                    <div
+                                        style="width: 100%;height: 60px; color: white;font-size: 16px; text-align: center; line-height: 22px;">
+                                        Nucleus: Hematoxylin OD std dev</div>
+                                    <div class="mask">
+                                        <div class="dots-bars-6"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="GO_Violin">
+                            <div id="Go_container">
+                                <div id="Go_analy"></div>
+                                <div class="title">Go enrich analysis</div>
+                                <div class="mask">
+                                    <div class="dots-bars-6"></div>
+                                </div>
+                            </div>
+
+                            <!-- original Violin_div -->
+                            <div id="Violin_container">
+                                <div id="Violin_ave_analy" class="active">
+                                    <div id="Violin_analy"></div>
+                                    <div class="notablePmark"> </div>
+                                    <div class="title">Pressure score(Average)</div>
+                                </div>
+                                <div id="Violin_gus_analy">
+                                    <div id="Violin_analy_2"></div>
+                                    <div class="notablePmark"> </div>
+                                    <div class="title">Pressure score(Gauss)</div>
+                                </div>
+                                <div class="mask">
+                                    <div class="dots-bars-6"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="ProCellCor_Container">
+                            <div id="ProCellCor_analy"></div>
+                            <div class="title">Correlations of Cell indicators and Proteins</div>
+                            <div class="mask">
+                                <div class="dots-bars-6"></div>
+                            </div>
+                        </div>
+
+                        <div class="resultArea_mask">
+                            <div class="resultArea_loading">
+                                <div class="dna_loading">
+                                    <div class="dot"></div>
+                                    <div class="dot"></div>
+                                    <div class="dot"></div>
+                                    <div class="dot"></div>
+                                    <div class="dot"></div>
+                                    <div class="dot"></div>
+                                    <div class="dot"></div>
+                                    <div class="dot"></div>
+                                    <div class="dot"></div>
+                                    <div class="dot"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="onlycell_ReArea">
+                        <div>
+                            <!-- 6 -->
+                            <div>
+                                <div class="module_title">
+                                    Cellular Morphological Features
+                                </div>
+                                <div class="three_bplot">
+                                    <div class="celldiffer">
+                                        <div class="notablePmark"> </div>
+                                        <div id="cellresult1_1"></div>
+                                        <div
+                                            style="width: 100%;height: 60px; color: white;font-size: 16px; text-align: center; line-height: 50px;">
+                                            Nucleus: Area</div>
+                                    </div>
+                                    <div class="celldiffer">
+                                        <div class="notablePmark"> </div>
+                                        <div id="cellresult2_2"></div>
+                                        <div
+                                            style="width: 100%;height: 60px; color: white;font-size: 16px; text-align: center; line-height: 50px;">
+                                            Cell: Area</div>
+                                    </div>
+                                    <div class="celldiffer">
+                                        <div class="notablePmark"> </div>
+                                        <div id="cellresult3_3"></div>
+                                        <div
+                                            style="width: 100%;height: 60px; color: white;font-size: 16px; text-align: center; line-height: 50px;">
+                                            Nucleus/Cell area ratio</div>
+                                    </div>
+                                </div>
+                                <div class="three_bplot">
+                                    <div class="celldiffer">
+                                        <div class="notablePmark"> </div>
+                                        <div id="cellresult4_4"></div>
+                                        <div
+                                            style="width: 100%;height: 60px; color: white;font-size: 16px; text-align: center; line-height: 50px;">
+                                            Nucleus: Circularity</div>
+                                    </div>
+                                    <div class="celldiffer">
+                                        <div class="notablePmark"> </div>
+                                        <div id="cellresult5_5"></div>
+                                        <div
+                                            style="width: 100%;height: 60px; color: white;font-size: 16px; text-align: center; line-height: 50px;">
+                                            Cell: Eccentricity</div>
+                                    </div>
+                                    <div class="celldiffer">
+                                        <div class="notablePmark"> </div>
+                                        <div id="cellresult6_6"></div>
+                                        <div
+                                            style="width: 100%;height: 60px;color: white;font-size: 16px; text-align: center; line-height: 50px;">
+                                            Cell: Circularity</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- 3 -->
+                            <div class="three_bplot">
+                                <div class="module_title">
+                                    H&E Staining OD Metrics</div>
+                                <div class="celldiffer" style="padding-bottom: 10px;">
+                                    <div class="notablePmark"> </div>
+                                    <div id="cellresult7_7"></div>
+                                    <div
+                                        style="width: 100%;height: auto; color: white;font-size: 16px; text-align: center; line-height: 1.35;">
+                                        Nucleus: Hematoxylin OD mean</div>
+                                </div>
+                                <div class="celldiffer" style="padding-bottom: 10px;">
+                                    <div class="notablePmark"> </div>
+                                    <div id="cellresult8_8"></div>
+                                    <div
+                                        style="width: 100%;height: auto; color: white;font-size: 16px; text-align: center; line-height: 1.35;">
+                                        Cytoplasm: Eosin OD mean</div>
+                                </div>
+                                <div class="celldiffer" style="padding-bottom: 10px;">
+                                    <div class="notablePmark"> </div>
+                                    <div id="cellresult9_9"></div>
+                                    <div
+                                        style="width: 100%;height: auto; color: white;font-size: 16px; text-align: center; line-height: 1.35;">
+                                        Nucleus: Hematoxylin OD std dev</div>
+                                </div>
+                            </div>
+                            <!-- 2 -->
+                            <div class="three_bplot">
+                                <div class="module_title">
+                                    Cell information</div>
+                                <div style=" width:50% ;height:calc(100% - 24px);">
+                                    <div id="cellresult10_10" style="height: calc(100% - 60px); border:none ;"></div>
+                                    <div
+                                        style="width: 100%;height: 60px; color: white;font-size: 16px; text-align: center; line-height: 29px;">
+                                        Region Area</div>
+                                </div>
+                                <div style=" width:50% ;height:calc(100% - 24px);">
+                                    <div id="cellresult11_11" style="height: calc(100% - 60px);"></div>
+                                    <div
+                                        style="width: 100%;height: 60px; color: white;font-size: 16px; text-align: center; line-height: 29px;">
+                                        Cell Numbers</div>
+                                </div>
+                            </div>
+
+                        </div>
+                        <div class="resultArea_mask">
+                            <div class="resultArea_loading">
+                                <div class="dna_loading">
+                                    <div class="dot"></div>
+                                    <div class="dot"></div>
+                                    <div class="dot"></div>
+                                    <div class="dot"></div>
+                                    <div class="dot"></div>
+                                    <div class="dot"></div>
+                                    <div class="dot"></div>
+                                    <div class="dot"></div>
+                                    <div class="dot"></div>
+                                    <div class="dot"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="tartips" style="position: absolute;top: 0;left: 0;color: #fff; z-index: 3;">
+                        <div style="position: relative; display: inline-block;"
+                            onmouseover="this.querySelector('.tooltip').style.display='block'"
+                            onmouseout="this.querySelector('.tooltip').style.display='none'">
+
+                            <div><span style="font-size: 22px;"> ⓘ </span></div>
+
+                            <div class="tooltip" style="
+                                        width: 250px;
+                                        height: 180px;
+                                        position: absolute;
+                                        left: 105%;
+                                        top: -5px;
+                                        padding: 5px 10px;
+                                        font-size: 14px;
+                                        box-shadow: white 0 0 2px;
+                                        background-color: #000 !important;
+                                        color: #fff !important;
+                                        border-radius: 5px;
+                                        display: none;">
+                                <div style="    
+                                width: 90%;
+                                height: 80px;
+                                padding-left: 6px;
+                                text-align: justify;
+                                text-indent: 2rem;
+                                 ">This module analyzes the differences and comparisons between the selected area and
+                                    other areas</div>
+                                <div style="display: flex; margin-top: 5px;">
+                                    <div
+                                        style="width: 20px;height: 20px;background-color: #87BC6E;border-radius: 50%;border: 2px solid #fff;">
+                                    </div>
+                                    <div style="width: 210px; text-indent: 1rem;padding-left: 8px;">Selected area is
+                                        indicated by the green part</div>
+                                </div>
+                                <div style="display: flex; margin-top: 5px;">
+                                    <div
+                                        style="width: 20px;height: 20px;background-color: #5069B5;border-radius: 50%;border: 2px solid #fff;">
+                                    </div>
+                                    <div style="width: 210px; text-indent: 1rem;padding-left: 8px;">Unselected area is
+                                        indicated by the blue part</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Analysis module 1 permanent display content -->
+                    <div
+                        style="position: absolute; width: calc(100% - 8px); height: 100%; text-align: center; line-height: calc(100% - 40px);">
+                        <video id="roiDemoVideo" src="data/static/Analysis_show/ROI_AnalysisShow.mp4" loop muted
+                            preload="none" playsinline
+                            style="width: 100%; height: 100%; display: block; object-fit: contain;"></video>
+                    </div>
+                </div>
+
+                <div id="Statistics" class="active">
+                    <div id="counts_area">
+                        <div>
+                            <div style="position: relative; display: inline-block;"
+                                onmouseover="this.querySelector('.tooltip').style.display='block'"
+                                onmouseout="this.querySelector('.tooltip').style.display='none'">
+
+                                <div>Metrics <span> ⓘ </span></div>
+
+                                <div class="tooltip" style="
+                                        width: 350%;
+                                        height: 350%;
+                                        position: absolute;
+                                        left: 105%;
+                                        top: 0px;
+                                        padding: 5px 10px;
+                                        font-size: 14px;
+                                        box-shadow: white 0 0 2px;
+                                        background-color: #000 !important;
+                                        color: #fff !important;
+                                        border-radius: 5px;
+                                        display: none;">
+
+                                    Metrics refer to the quantitative measures derived from the histological image,
+                                    including spot counts, cell counts, and pixel counts.
+                                </div>
+                            </div>
+                        </div>
+                        <div id="totaldata">
+                            <div>
+                                <div id="Spot_counts" class="number0">-</div>
+                                <div class="count_title">Spot counts</div>
+                            </div>
+                            <div>
+                                <div id="Cell_counts" class="number0">-</div>
+                                <div class="count_title">Cell counts</div>
+                            </div>
+                            <div>
+                                <div id="Pixel_counts" class="number0">-</div>
+                                <div class="count_title">Pixel counts</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="moransI_area">
+                        <div id="moransI_container">
+                            <div>
+                                <div id="t25g" class="top_25"></div>
+                                <div id="morgenrank" class="top_25"></div>
+                                <div class="clas_tag">
+
+                                    <div style="position: relative; display: inline-block;"
+                                        onmouseover="this.querySelector('.tooltip').style.display='block'"
+                                        onmouseout="this.querySelector('.tooltip').style.display='none'">
+
+                                        <div>SVG <span>ⓘ</span></div>
+
+                                        <div class="tooltip" style="
+                                        width: 440%;
+                                        height: 120%;
+                                        position: absolute;
+                                        left: 105%;
+                                        top: 0px;
+                                        text-align: center;
+                                        padding-top: 3px;
+                                        font-size: 14px;
+                                        box-shadow: white 0 0 2px;
+                                        background-color: #000 !important;
+                                        color: #fff !important;
+                                        border-radius: 5px;
+                                        display: none;">
+
+                                            Spatial high variability genes
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                            <div>
+                                <div id="t25p" class="top_25"></div>
+                                <div id="morprorank" class="top_25"></div>
+                                <div class="clas_tag">
+
+                                    <div style="position: relative; display: inline-block;"
+                                        onmouseover="this.querySelector('.tooltip').style.display='block'"
+                                        onmouseout="this.querySelector('.tooltip').style.display='none'">
+
+                                        <div>SVP <span>ⓘ</span></div>
+
+                                        <div class="tooltip" style="
+                                        width: 440%;
+                                        height: 120%;
+                                        position: absolute;
+                                        left: 105%;
+                                        top: 0px;
+                                        text-align: center;
+                                        padding-top: 3px;
+                                        font-size: 14px;
+                                        box-shadow: white 0 0 2px;
+                                        background-color: #000 !important;
+                                        color: #fff !important;
+                                        border-radius: 5px;
+                                        display: none;">
+
+                                            Spatial high variability proteins
+                                        </div>
+                                    </div>
+
+
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="cellchart_container">
+                            <div class="statistic_area">
+                                <div id="cellchart1" class="chartarea"></div>
+                                <div>Nucleus: Area</div>
+                            </div>
+                            <div class="statistic_area">
+                                <div id="cellchart2" class="chartarea"></div>
+                                <div>Cell: Area</div>
+                            </div>
+                            <div class="statistic_area">
+                                <div id="cellchart3" class="chartarea"></div>
+                                <div>Nucleus/Cell area ratio</div>
+                            </div>
+                            <div class="statistic_area">
+                                <div id="cellchart4" class="chartarea"></div>
+                                <div>Nucleus: Circularity</div>
+                            </div>
+                            <div class="statistic_area">
+                                <div id="cellchart5" class="chartarea"></div>
+                                <div>Cell: Eccentricity</div>
+                            </div>
+                            <div class="statistic_area">
+                                <div id="cellchart6" class="chartarea"></div>
+                                <div>Cell: Circularity</div>
+                            </div>
+                            <div class="statistic_area">
+                                <div id="cellchart7" class="chartarea"></div>
+                                <div>Nucleus: Hematoxylin OD mean</div>
+                            </div>
+                            <div class="statistic_area">
+                                <div id="cellchart8" class="chartarea"></div>
+                                <div>Cytoplasm: Eosin OD mean</div>
+                            </div>
+                            <div class="statistic_area">
+                                <div id="cellchart9" class="chartarea"></div>
+                                <div>Nucleus: Hematoxylin OD std dev</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="box9_581215" style="margin: 10px 1%; width: 98%;padding-top: 12px;overflow: hidden;">
+
+                        <div style="display: flex; align-items: center;">
+                            <div style="margin-left: 2%;">Select cluster type:</div>
+                            <select id="ClusterMethod_type" disabled>
+                                <option value="5" selected>cluster_5</option>
+                                <option value="8">cluster_8</option>
+                                <option value="12">cluster_12</option>
+                                <option value="15">cluster_15</option>
+                            </select>
+                        </div>
+
+                        <div
+                            style="width: 100%;height: 60px;line-height: 60px;display: flex;justify-content: space-between; ">
+                            <div class="CM_title" title="Nucleus..Area">Nucleus..Area</div>
+                            <div class="CM_title" title="Cell..Area">Cell..Area</div>
+                            <div class="CM_title" title="Nucleus.Cell.area.ratio">Nucleus.Cell.area.ratio</div>
+                            <div class="CM_title" title="Nucleus..Circularity">Nucleus..Circularity</div>
+                            <div class="CM_title" title="Cell..Eccentricity">Cell..Eccentricity</div>
+                            <div class="CM_title" title="Cell..Circularity">Cell..Circularity</div>
+                            <div class="CM_title" title="Nucleus..Hematoxylin.OD.mean">Nucleus..Hematoxylin.OD.mean
+                            </div>
+                            <div class="CM_title" title="Cytoplasm..Eosin.OD.mean">Cytoplasm..Eosin.OD.mean</div>
+                            <div class="CM_title" title="Nucleus..Hematoxylin.OD.std.dev">
+                                Nucleus..Hematoxylin.OD.std.dev</div>
+                        </div>
+
+                        <div style="width: 100%; display: flex;justify-content: space-between;">
+                            <div class="box_581215"></div>
+                            <div class="box_581215"></div>
+                            <div class="box_581215"></div>
+                            <div class="box_581215"></div>
+                            <div class="box_581215"></div>
+                            <div class="box_581215"></div>
+                            <div class="box_581215"></div>
+                            <div class="box_581215"></div>
+                            <div class="box_581215"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="TrackArea">
+                    <div id="StEnd_container">
+                        <div id="tra_start_end_container">
+                            <input id="startInput" type="text" placeholder="trajectory start:" name="spot_start_value"
+                                autocomplete="off">
+                            <span style="margin: 0 15px;">———</span>
+                            <input id="endInput" type="text" placeholder="trajectory end:" name="spot_end_value"
+                                autocomplete="off">
+                            <div id="tra_SE_btn">confirm</div>
+                        </div>
+                        <div id="Tracktips" style="position: absolute; top: 0; left: 0;color: #fff;z-index: 3;">
+                            <div style="position: relative; display: inline-block;"
+                                onmouseover="this.querySelector('.tooltip').style.display='block'"
+                                onmouseout="this.querySelector('.tooltip').style.display='none'">
+
+                                <div style="position: absolute; top: 2px; left: 2px;"><span style="font-size: 22px;"> ⓘ
+                                    </span>
+                                </div>
+
+                                <div class="tooltip" style="
+                                        width: 320px;
+                                        height: 70px;
+                                        position: absolute;
+                                        left: 30px;
+                                        top: 4px;
+                                        padding: 5px 10px;
+                                        font-size: 14px;
+                                        box-shadow: white 0 0 2px;
+                                        background-color: #000 !important;
+                                        color: #fff !important;
+                                        border-radius: 5px;
+                                        text-indent: 2.5rem;
+                                        display: none;">
+                                    <div>This module provides tools analysing different indicators' expression or score
+                                        value
+                                        along with custom trajectory</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="Analysis2shows">
+
+                        <video id="trajDemoVideo" src="data/static/Analysis_show/Trajectory_AnalysisShow.mp4" loop muted
+                            preload="none" playsinline
+                            style="width: 100%; height: 100%; display: block; object-fit: contain;"></video>
+                    </div>
+
+                    <div id="genecurve_container" class="box" style="width: 100%;">
+                        <div id="genecurve" class="curvebox"></div>
+                        <div class="title">genecurve</div>
+                    </div>
+                    <div id="procurve_container" class="box">
+                        <div id="procurve" class="curvebox"></div>
+                        <div class="title">procurve</div>
+                    </div>
+                    <div id="cellcurve_container" class="box">
+                        <div id="cellcurve" class="curvebox"></div>
+                        <div class="title">cellcurve</div>
+                    </div>
+                    <div id="metabocurve_container" class="box">
+                        <div id="metabocurve" class="curvebox"></div>
+                        <div class="title">metabocurve</div>
+                    </div>
+                    <div id="presscurve_container" class="box">
+                        <div id="presscurve" class="curvebox"></div>
+                        <div class="title">presscurve</div>
+                    </div>
+
+                    <div class="resultArea_mask">
+                        <div class="resultArea_loading">
+                            <div class="dna_loading">
+                                <div class="dot"></div>
+                                <div class="dot"></div>
+                                <div class="dot"></div>
+                                <div class="dot"></div>
+                                <div class="dot"></div>
+                                <div class="dot"></div>
+                                <div class="dot"></div>
+                                <div class="dot"></div>
+                                <div class="dot"></div>
+                                <div class="dot"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div id="proteinContainer">
+                    <div id="proteinToolbar">
+                        <div class="proteinToolbar-text">
+                            <strong>Protein maps</strong> below are lightweight previews. The spatial view also
+                            contains the <strong>full-resolution 50-channel MIF / ROSIE OME-Zarr</strong> layer.
+                        </div>
+                        <label for="mifChannelSelect">Full-resolution channel:</label>
+                        <select id="mifChannelSelect"></select>
+                        <button type="button" id="openFullResMif">Open full-resolution MIF in slide</button>
+                        <button type="button" id="toggleMifOverlay" title="Blend the MIF layer over H&E">Toggle MIF overlay</button>
+                        <span id="mifStatus" role="status"></span>
+                    </div>
+                    <div class="protein_line">
+                        <!-- 1 -->
+                        <div class="protein_item"
+                            title="Alpha Smooth Muscle Actin. Filament protein involved in cell motility, structure, integrity, and intercellular signaling">
+
+                            <div class="protein_item_cell_type"
+                                title="Cell types: Endothelial cells, Myofibroblasts, Smooth muscle cells">
+                                Endothelial cells, Myofibroblasts, Smooth muscle cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">aSMA</div>
+                        </div>
+                        <!-- 2 -->
+                        <div class="protein_item"
+                            title="Delays cell cycle progression when dsDNA breaks are detected. Activates several important tumor suppressor proteins including p53, CHEK2, and BRCA1.">
+
+                            <div class="protein_item_cell_type" title="Cell types: Ubiquitous">
+                                Ubiquitous
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">ATM</div>
+                        </div>
+                        <!-- 3 -->
+                        <div class="protein_item"
+                            title="Inhibitor of pro-apoptotic proteins Bax and Bak. Highly upregulated by some neoplastic cells, where it has a pro-tumorigenic effect.">
+
+                            <div class="protein_item_cell_type" title="Cell types: Ubiquitous">
+                                Ubiquitous
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">BCL2</div>
+                        </div>
+                        <!-- 4 -->
+                        <div class="protein_item" title="Integrin receptor for adhesion and chemotaxis.">
+
+                            <div class="protein_item_cell_type" title="Cell types: Dendritic cells">
+                                Dendritic cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">CD11c</div>
+                        </div>
+                        <!-- 5 -->
+                        <div class="protein_item" title="Surface receptor which mediates the innate immune response.">
+
+                            <div class="protein_item_cell_type"
+                                title="Cell types: Macrophages, Monocytes, Myeloid-derived suppressor cells (MDSCs)">
+                                Macrophages, Monocytes, Myeloid-derived suppressor cells (MDSCs)
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">CD14</div>
+                        </div>
+                    </div>
+
+                    <div class="protein_line">
+                        <!-- 6 -->
+                        <div class="protein_item"
+                            title="Cofactor for thrombin, with a role in the coagulation cascade. A marker for classical dendritic cell-1 (cDC1) cells.">
+
+                            <div class="protein_item_cell_type"
+                                title="Cell types: Endothelial cells, Type-I conventional dendritic cells (cDC1s)">
+                                Endothelial cells, Type-I conventional dendritic cells (cDC1s)
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">CD141</div>
+                        </div>
+                        <!-- 7 -->
+                        <div class="protein_item"
+                            title="Receptor involved in the clearance and endocytosis of hemoglobin / haptoglobin complexes by macrophages.">
+
+                            <div class="protein_item_cell_type" title="Cell types: M2 Macrophages">
+                                M2 Macrophages
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">CD163</div>
+                        </div>
+                        <!-- 8 -->
+                        <div class="protein_item"
+                            title="Transmembrane protein, characteristic marker of B cells. Typically downregulated on plasma cells and plasmablasts. It is also expressed on some B cell lymphoma cells.">
+
+                            <div class="protein_item_cell_type"
+                                title="Cell types: Follicular B cells, Memory B cells, Naive B cells">
+                                Follicular B cells, Memory B cells, Naive B cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">CD20</div>
+                        </div>
+                        <!-- 9 -->
+                        <div class="protein_item" title="Plays a role in B-Cell activation and maturation.">
+
+                            <div class="protein_item_cell_type"
+                                title="Cell types: Follicular B cells, Immature B cells">
+                                Follicular B cells, Immature B cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">CD21</div>
+                        </div>
+                        <!-- 10 -->
+                        <div class="protein_item"
+                            title="Platelet endothelial cell adhesion molecule. Mediates leukocyte and platelet/endothelial cell adhesion and transendothelial migration.">
+
+                            <div class="protein_item_cell_type" title="Cell types: Endothelial cells">
+                                Endothelial cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">CD31</div>
+                        </div>
+                    </div>
+
+                    <div class="protein_line">
+                        <!-- 11 -->
+                        <div class="protein_item"
+                            title="A cell surface glycoprotein, functions as a cell-cell adhesion factor. It may also mediate the attachment of hematopoietic stem cells to bone marrow extracellular matrix or directly to stromal cells.">
+
+                            <div class="protein_item_cell_type"
+                                title="Cell types: Endothelial cells, Hematopoietic cells">
+                                Endothelial cells, Hematopoietic cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">CD34</div>
+                        </div>
+                        <!-- 12 -->
+                        <div class="protein_item"
+                            title="Functions in cell adhesion, signal transduction, and calcium signaling">
+
+                            <div class="protein_item_cell_type"
+                                title="Cell types: Activated immune cells, Plasma cells">
+                                Activated immune cells, Plasma cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">CD38</div>
+                        </div>
+                        <!-- 13 -->
+                        <div class="protein_item" title="Integral membrane protein for hydrolyzing ATP and ADP.">
+
+                            <div class="protein_item_cell_type"
+                                title="Cell types: Activated immune cells, Endothelial cells">
+                                Activated immune cells, Endothelial cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">CD39</div>
+                        </div>
+                        <!-- 14 -->
+                        <div class="protein_item"
+                            title="A subunit of the T cell receptor-CD3 complex. Plays a role in coupling antigen recognition to several intracellular signal-transduction pathways.">
+
+                            <div class="protein_item_cell_type" title="Cell types: T cells">
+                                T cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">CD3e</div>
+                        </div>
+                        <!-- 15 -->
+                        <div class="protein_item"
+                            title="Glycoprotein found on immune cells, in particular T helper cells. CD4 is a coreceptor of the TCR and helps communicate with APCs">
+
+                            <div class="protein_item_cell_type"
+                                title="Cell types:Hematopoietic stem and progenitor cells, T helper cells ">
+                                Hematopoietic stem and progenitor cells, T helper cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">CD4</div>
+                        </div>
+                    </div>
+
+                    <div class="protein_line">
+                        <!-- 16 -->
+                        <div class="protein_item"
+                            title="Costimulatory protein for activation of antigen presenting cells.">
+
+                            <div class="protein_item_cell_type"
+                                title="Cell types:B cells, Dendritic cells, Macrophages">
+                                B cells, Dendritic cells, Macrophages
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">CD40</div>
+                        </div>
+                        <!-- 17 -->
+                        <div class="protein_item"
+                            title="A cell-surface glycoprotein involved in lymphocyte activation, homing, hematopoiesis, and tumor metastasis.">
+
+                            <div class="protein_item_cell_type" title="Cell types:Ubiquitous">
+                                Ubiquitous
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">CD44</div>
+                        </div>
+                        <!-- 18 -->
+                        <div class="protein_item"
+                            title="Part of the protein tyrosine phosphatase family. PTPs are signaling molecules that regulate a variety of cellular processes including cell growth, differentiation, mitotic cycle, and oncogenic transformation. Critical for B and T cell receptor mediated activation.">
+
+                            <div class="protein_item_cell_type" title="Cell types:Immune cells">
+                                Immune cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">CD45</div>
+                        </div>
+                        <!-- 19 -->
+                        <div class="protein_item" title="Splice variant of CD45, expressed upon T cell activation.">
+
+                            <div class="protein_item_cell_type" title="Cell types:Effector T cells, Memory T cells">
+                                Effector T cells, Memory T cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">CD45RO</div>
+                        </div>
+                        <!-- 20 -->
+                        <div class="protein_item"
+                            title="Receptor protein involved in cell adhesion, growth, and neutrophil activation">
+
+                            <div class="protein_item_cell_type"
+                                title="Cell types:Endothelial cells, Epithelial cells, Monocytes, Neutrophils">
+                                Endothelial cells, Epithelial cells, Monocytes, Neutrophils
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">CD66</div>
+                        </div>
+                    </div>
+
+                    <div class="protein_line">
+                        <!-- 21 -->
+                        <div class="protein_item"
+                            title="A transmembrane glycoprotein expressed on macrophages for homing">
+
+                            <div class="protein_item_cell_type" title="Cell types:Macrophages">
+                                Macrophages
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">CD68</div>
+                        </div>
+                        <!-- 22 -->
+                        <div class="protein_item"
+                            title="Component of the B-cell receptor complex which contains ITAM motifs, required for differentiation of pro- and pre-B cells. Highly expressed in some leukemias, lymphomas, and myelomas.">
+
+                            <div class="protein_item_cell_type" title="Cell types:B cells">
+                                B cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">CD79a</div>
+                        </div>
+                        <!-- 23 -->
+                        <div class="protein_item"
+                            title="T-cell surface glycoprotein CD8, co-receptor for the TCR. Identifies cytotoxic/suppressor T-cells that interact with MHC class I bearing targets">
+
+                            <div class="protein_item_cell_type"
+                                title="Cell types:Cortical thymocytes, Cytotoxic T cells">
+                                Cortical thymocytes, Cytotoxic T cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">CD8</div>
+                        </div>
+                        <!-- 24 -->
+                        <div class="protein_item" title="Collagen protein found in the basement membranes.">
+
+                            <div class="protein_item_cell_type" title="Cell types:Basal lamina">
+                                Basal lamina
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">CollagenIV</div>
+                        </div>
+                        <!-- 25 -->
+                        <div class="protein_item"
+                            title="Cell-adhesion protein required for maintaining structural integrity of epithelial cells.">
+
+                            <div class="protein_item_cell_type" title="Cell types:Carcinoma cells, Epithelial cells">
+                                Carcinoma cells, Epithelial cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">ECad</div>
+                        </div>
+                    </div>
+
+                    <div class="protein_line">
+                        <!-- 26 -->
+                        <div class="protein_item"
+                            title="A transmembrane glycoprotein mediating Ca2+-independent homotypic cell–cell adhesion in epithelia. It appears to play a role in tumorigenesis and metastasis of carcinomas, so it can also act as a potential prognostic marker and as a potential target for immunotherapeutic strategies.">
+
+                            <div class="protein_item_cell_type" title="Cell types:Carcinoma cells, Epithelial cells">
+                                Carcinoma cells, Epithelial cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">EpCAM</div>
+                        </div>
+                        <!-- 27 -->
+                        <div class="protein_item"
+                            title="A transcription factor. Master regulator of regulatory T cell development and function.">
+
+                            <div class="protein_item_cell_type" title="Cell types:Regulatory T cells">
+                                Regulatory T cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">FoxP3</div>
+                        </div>
+                        <!-- 28 -->
+                        <div class="protein_item"
+                            title="Lectin that binds beta-galactosides. Plays an important role in cell-cell interactions, cell-matrix interactions, macrophage activation, angiogenesis, metastasis, and apoptosis. Can predict the progression of cancer.">
+
+                            <div class="protein_item_cell_type" title="Cell types:Ubiquitous">
+                                Ubiquitous
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">Gal3</div>
+                        </div>
+                        <!-- 29 -->
+                        <div class="protein_item"
+                            title="A transcription factor that regulates immune cell development and highly expressed in Th2 cells">
+
+                            <div class="protein_item_cell_type"
+                                title="Cell types:Innate lymphoid cells, T helper (Th) 2 cells">
+                                Innate lymphoid cells, T helper (Th) 2 cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">GATA3</div>
+                        </div>
+                        <!-- 30 -->
+                        <div class="protein_item" title="Secreted enzyme involved in targeted cell lysis.">
+
+                            <div class="protein_item_cell_type"
+                                title="Cell types:Basophils, Cytotoxic T cells, Macrophages, Mast cells, NK cells">
+                                Basophils, Cytotoxic T cells, Macrophages, Mast cells, NK cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">GranzymeB</div>
+                        </div>
+                    </div>
+
+                    <div class="protein_line">
+                        <!-- 31 -->
+                        <div class="protein_item"
+                            title="HLA class I protein. Presents processed antigens to the immune system, particularly CD8 T cells. Ligand for KIRs. Class I proteins are expressed on nearly every cell type, and are upregulated by some inflammatory cytokines (e.g. TNF-alpha, IFN-gamma)">
+
+                            <div class="protein_item_cell_type" title="Cell types:Ubiquitous">
+                                Ubiquitous
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">HLA-A</div>
+                        </div>
+                        <!-- 32 -->
+                        <div class="protein_item"
+                            title="An MHC class II cell surface receptor encoded by the human leukocyte antigen complex. It is involved in several autoimmune conditions, disease susceptibility and disease resistance.">
+
+                            <div class="protein_item_cell_type"
+                                title="Cell types:B cells, Dendritic cells, Macrophages">
+                                B cells, Dendritic cells, Macrophages
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">HLA-DR</div>
+                        </div>
+                        <!-- 33 -->
+                        <div class="protein_item"
+                            title="HLA class I protein. Less polymorphic than other HLA class I genes. Regulates NK cell cytotoxicity by acting as a sensor for expression of other HLA class I proteins. Ligand for NKG2 proteins.">
+
+                            <div class="protein_item_cell_type" title="Cell types:Ubiquitous">
+                                Ubiquitous
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">HLA-E</div>
+                        </div>
+                        <!-- 34 -->
+                        <div class="protein_item"
+                            title="Inducible T-cell co-stimulator, also known as CD278. Immune checkpoint protein expressed on activated T cells. When bound by its ligands, it enhances T-cell mediated responses to foreign antigens by inducing proliferation, secretion of cytokines, up-regulation of molecules that mediate cell-cell interaction, and effective help for antibody secretion by B-cells.">
+
+                            <div class="protein_item_cell_type" title="Cell types:T cells">
+                                T cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">ICOS</div>
+                        </div>
+                        <!-- 35 -->
+                        <div class="protein_item"
+                            title="Enzyme involved in the catabolism of tryptophan via the kynurenine pathway. Expression of IDO locally depletes tryptophan, and has an immunosuppressive effect.">
+
+                            <div class="protein_item_cell_type" title="Cell types:Ubiquitous">
+                                Ubiquitous
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">IDO1</div>
+                        </div>
+                    </div>
+
+                    <div class="protein_line">
+                        <!-- 36 -->
+                        <div class="protein_item"
+                            title="The inflammatory cytokine interferon-gamma. Critical to both the innate and adaptive immune responses.">
+
+                            <div class="protein_item_cell_type" title="Cell types:Activated immune cells">
+                                Activated immune cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">IFNg</div>
+                        </div>
+                        <!-- 37 -->
+                        <div class="protein_item"
+                            title="Intermediate filament proteins, help maintain tissue structural integrity">
+
+                            <div class="protein_item_cell_type" title="Cell types:Carcinoma cells, Epithelial cells">
+                                Carcinoma cells, Epithelial cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">Keratin8/18</div>
+                        </div>
+                        <!-- 38 -->
+                        <div class="protein_item" title="A nuclear protein associated with cellular proliferation.">
+
+                            <div class="protein_item_cell_type" title="Cell types:Proliferating cells">
+                                Proliferating cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">Ki67</div>
+                        </div>
+                        <!-- 39 -->
+                        <div class="protein_item"
+                            title="An immune checkpoint receptor; an inhibitory receptor on antigen activated T-cells.">
+
+                            <div class="protein_item_cell_type" title="Cell types:T cells">
+                                T cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">LAG3</div>
+                        </div>
+                        <!-- 40 -->
+                        <div class="protein_item"
+                            title="Myeloperoxidase, a major component of granules across the myeloid lineage. Catalyzes the production of hypochlorous acid (bleach) for bacteriocidal and cytotoxic effector functions.">
+
+                            <div class="protein_item_cell_type" title="Cell types:Myeloid cells">
+                                Myeloid cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">MPO</div>
+                        </div>
+                    </div>
+
+                    <div class="protein_line">
+                        <!-- 41 -->
+                        <div class="protein_item"
+                            title="Cytokeratins act as cytoplasmic scaffolds that allows epithelial cells to sustain mechanical and non-mechanical stress.">
+
+                            <div class="protein_item_cell_type" title="Cell types:Carcinoma cells, Epithelial cells">
+                                Carcinoma cells, Epithelial cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">PanCK</div>
+                        </div>
+                        <!-- 42 -->
+                        <div class="protein_item"
+                            title="Involved in the control of eukaryotic DNA replication by increasing the polymerase's processibility during elongation of the leading strand.">
+
+                            <div class="protein_item_cell_type" title="Cell types:Proliferating cells">
+                                Proliferating cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">PCNA</div>
+                        </div>
+                        <!-- 43 -->
+                        <div class="protein_item" title="Co-inhibitory receptor for PD-L1.">
+
+                            <div class="protein_item_cell_type" title="Cell types:B cells, Immune cells, T cells">
+                                B cells, Immune cells, T cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">PD1</div>
+                        </div>
+                        <!-- 44 -->
+                        <div class="protein_item"
+                            title="Ligand for the PD-1 coinhibitory receptor. Expressed by some tumors as a means to evade the immune response.">
+
+                            <div class="protein_item_cell_type" title="Cell types:Ubiquitous">
+                                Ubiquitous
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">PDL1</div>
+                        </div>
+                        <!-- 45 -->
+                        <div class="protein_item" title="Transmembrane protein expressed on lymphatic endothelium.">
+
+                            <div class="protein_item_cell_type" title="Cell types:Lymphatic vessels">
+                                Lymphatic vessels
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">Podoplanin</div>
+                        </div>
+                    </div>
+
+                    <div class="protein_line">
+                        <!-- 46 -->
+                        <div class="protein_item" title="Receptor protein involved in T cell suppression.">
+
+                            <div class="protein_item_cell_type" title="Cell types:NK cells, T cells">
+                                NK cells, T cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">TIGIT</div>
+                        </div>
+                        <!-- 47 -->
+                        <div class="protein_item"
+                            title="A transcription factor, commonly known as p63. Mutated in several types of developmental abnormalities and cancers. Marker of neoplastic cells in some cancers.">
+
+                            <div class="protein_item_cell_type" title="Cell types:Ubiquitous">
+                                Ubiquitous
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">TP63</div>
+                        </div>
+                        <!-- 48 -->
+                        <div class="protein_item"
+                            title="Class-III intermediate filaments found in various non-epithelial cells, especially mesenchymal cells.">
+
+                            <div class="protein_item_cell_type"
+                                title="Cell types:Fibroblasts, Immune cells, Mesenchymal cells">
+                                Fibroblasts, Immune cells, Mesenchymal cells
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">Vimentin</div>
+                        </div>
+                        <!-- 49 -->
+                        <div class="protein_item" title="A.K.A. B7H5. Immune checkpoint receptor and ligand.">
+
+                            <div class="protein_item_cell_type" title="Cell types:Ubiquitous">
+                                Ubiquitous
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">VISTA</div>
+                        </div>
+                        <!-- 50 -->
+                        <div class="protein_item" title="nucleus">
+
+                            <div class="protein_item_cell_type" title="Cell types:Ubiquitous">
+                                Ubiquitous
+                            </div>
+
+                            <div class="protein_img_container">
+                                <img class="protein_img" src="" alt="protein image on loading..." loading="lazy"
+                                    decoding="async">
+                                <div class="echart_axis"></div>
+                            </div>
+
+                            <div class="protein_item_pro_name" title="Protein name">DAPI</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+
+        <!-- jquery -->
+        <script src="js/jquery.min.js"></script>
+        <!-- ECharts 5 -->
+        <script src="js/echarts.min.js"></script>
+        <!-- d3 -->
+        <script src="js/d3.v7.min.js"></script>
+        <!-- moduleconfig -->
+        <script src="js/moduleconfig.js"></script>
+        <!-- cross-view FOV synchronization + full-resolution MIF helpers -->
+        <script src="js/vitessceBridge.js"></script>
+        <script src="js/mifProtein.js"></script>
+        <!-- sample browser navigation (prev/next, all samples) -->
+        <script src="js/sampleNav.js"></script>
+        <!-- czload -->
+        <script src="plugins/czload/czload2.js"></script>
+        <!-- style js -->
+        <script src="js/moduleStyle.js"></script>
+        <!-- Introduce locally built Vitessce module (replacing the original import map and component code) -->
+        <script type="module"
+            src="/plugins/vitessce/dist/vitessce-local.es.js"></script>
+
+        <!-- Call rendering function -->
+        <script type="module">
+            import { renderVitessce } from '/plugins/vitessce/dist/vitessce-local.es.js';
+            // wait until the DOM is loaded before rendering
+            window.addEventListener('load', async function () {
+                // Does encapsulating asynchronous result retrieval remove the 'ncluster' section
+                async function getNoExists() {
+                    try {
+                        const res = await fetch('./data/static/folders_without_cluster.json');
+                        const list = await res.json();
+                        return list.includes(slice);
+                    } catch (e) {
+                        return false;
+                    }
+                }
+                const noexists = await getNoExists();
+                if (noexists) {
+                    const el = document.getElementById('ncluster');
+                    const el2 = document.getElementById('root2');
+                    if (el) {
+                        el.remove();
+                        el2.remove();
+                    }
+                }
+
+                // =====  load  follow-up code is written here =====
+                // Render the spatial views first; the measurements table (tens
+                // of MB on production slices), compound library and statistics
+                // request no longer block the loading overlay.  They fill in
+                // their panels asynchronously.
+                rendervite(config, config1, config2, config_c, config_dys, config_lx);
+                preloadSpotZarr();
+                // Give the first spatial tiles a head start; these panels fill
+                // in asynchronously and no longer block the loading overlay.
+                setTimeout(preloadTxtFile, 1000);
+                setTimeout(loadStatisticBoxplot, 4000);
+            });
+
+        </script>
+        <!-- The custom function created using React hooks for selecting boxes is written in App. jsx, and the dist created with packaging has been written. 
+                However, functions can be used in App. jsx, but the function body is externally defined -->
+        <script src="js/moduleFunc.js"></script>
+    </body>
+
+    </html>

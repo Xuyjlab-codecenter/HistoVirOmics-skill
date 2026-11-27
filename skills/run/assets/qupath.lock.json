@@ -1,0 +1,9 @@
+{
+  "schema": "histoviriomics-qupath/1",
+  "version": "0.7.0",
+  "platform": "linux-x86_64",
+  "url": "https://github.com/qupath/qupath/releases/download/v0.7.0/QuPath-v0.7.0-Linux.tar.xz",
+  "sha256": "165e27a0731d58ba039e9d0d34a54acf896bb92e81922370df295cb85418ce53",
+  "bytes": 256194072,
+  "license": "GPL-3.0"
+}

@@ -1,0 +1,821 @@
+:root {
+    /* --ldcz_bg: #02050e; */
+    --ldcz_bg: #0d1429d9;
+    --ldcz_slice-w: 340px;
+    --ldcz_slice-h: 255px;
+    --ldcz_cols: 10;
+    --ldcz_rows: 10;
+    --ldcz_tile-w: calc(var(--ldcz_slice-w) / var(--ldcz_cols));
+    --ldcz_tile-h: calc(var(--ldcz_slice-h) / var(--ldcz_rows));
+    --ldcz_chip-size: 120px;
+    --ldcz_gap: 60px;
+    --ldcz_accent-cyan: #00e5ff;
+    --ldcz_accent-pink: #ff4081;
+    --ldcz_accent-gold: #ffb300;
+    --ldcz_accent-purple: #b388ff;
+    --ldcz_progress-track: #1a1a2e;
+    --ldcz_bg-image: url('../../data/static/HomePage/loading_bg.jpg');
+}
+
+.czload_container {
+    /* display: none; */
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    backdrop-filter: blur(5px);
+}
+
+.czload_container,
+.czload_container * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+.czld {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    /* min-height: 100vh; */
+    background: var(--ldcz_bg);
+    font-family: system-ui, sans-serif;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    gap: 24px;
+}
+
+.ldcz_bg-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.ldcz_bg-grid {
+    width: 100%;
+    height: 100%;
+    background-image:
+        linear-gradient(rgba(100, 80, 160, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(100, 80, 160, 0.05) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse at 55% 55%, black 30%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse at 55% 55%, black 30%, transparent 75%);
+}
+
+.ldcz_bg-particle {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(160, 130, 210, 0.2);
+    animation: ldcz_bgFloat 10s infinite ease-in-out;
+}
+
+.ldcz_bg-particle:nth-child(1) {
+    width: 3px;
+    height: 3px;
+    top: 18%;
+    left: 22%;
+}
+
+.ldcz_bg-particle:nth-child(2) {
+    width: 2px;
+    height: 2px;
+    top: 72%;
+    left: 78%;
+    animation-delay: -2s;
+}
+
+.ldcz_bg-particle:nth-child(3) {
+    width: 3px;
+    height: 3px;
+    top: 25%;
+    left: 75%;
+    animation-delay: -4s;
+}
+
+.ldcz_bg-particle:nth-child(4) {
+    width: 2px;
+    height: 2px;
+    top: 65%;
+    left: 28%;
+    animation-delay: -1.5s;
+}
+
+.ldcz_bg-particle:nth-child(5) {
+    width: 2.5px;
+    height: 2.5px;
+    top: 40%;
+    left: 15%;
+    animation-delay: -5s;
+}
+
+.ldcz_bg-particle:nth-child(6) {
+    width: 2px;
+    height: 2px;
+    top: 55%;
+    left: 85%;
+    animation-delay: -3s;
+}
+
+.ldcz_bg-particle:nth-child(7) {
+    width: 3px;
+    height: 3px;
+    top: 80%;
+    left: 45%;
+    animation-delay: -6s;
+}
+
+.ldcz_bg-particle:nth-child(8) {
+    width: 2px;
+    height: 2px;
+    top: 10%;
+    left: 55%;
+    animation-delay: -3.5s;
+}
+
+@keyframes ldcz_bgFloat {
+
+    0%,
+    100% {
+        transform: translate(0, 0) scale(1);
+        opacity: 0.2;
+    }
+
+    25% {
+        transform: translate(15px, -20px) scale(1.6);
+        opacity: 0.4;
+    }
+
+    50% {
+        transform: translate(-10px, 10px) scale(0.8);
+        opacity: 0.15;
+    }
+
+    75% {
+        transform: translate(-18px, -8px) scale(1.4);
+        opacity: 0.35;
+    }
+}
+
+.ldcz_main-stage {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ldcz_gap);
+    scale: 1.8;
+}
+
+.ldcz_slice-area {
+    position: relative;
+    width: var(--ldcz_slice-w);
+    height: var(--ldcz_slice-h);
+    border-radius: 6px;
+    background: #0a0a18;
+    box-shadow:
+        0 0 20px rgba(100, 80, 160, 0.35),
+        0 0 55px rgba(80, 60, 140, 0.15),
+        0 0 90px rgba(60, 40, 120, 0.08);
+}
+
+.ldcz_slice-base {
+    position: absolute;
+    inset: 0;
+    border-radius: 6px;
+    background: var(--ldcz_bg-image) center / 100% 100% no-repeat;
+    box-shadow: inset 0 0 20px rgba(160, 130, 190, 0.87);
+    z-index: 0;
+    opacity: 0.45;
+    pointer-events: none;
+}
+
+.ldcz_grid-lines {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+    background-size: var(--ldcz_tile-w) var(--ldcz_tile-h);
+    animation: ldcz_gridPulse 4s ease-in-out infinite;
+}
+
+@keyframes ldcz_gridPulse {
+
+    0%,
+    100% {
+        opacity: 0.4;
+    }
+
+    50% {
+        opacity: 0.85;
+    }
+}
+
+.ldcz_scan-line {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 60px;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05) 40%, rgba(180, 150, 255, 0.2) 50%, rgba(255, 255, 255, 0.05) 60%, transparent);
+    z-index: 3;
+    pointer-events: none;
+    animation: ldcz_scanMove 4s linear infinite;
+}
+
+@keyframes ldcz_scanMove {
+    0% {
+        left: -80px;
+    }
+
+    100% {
+        left: 440px;
+    }
+}
+
+.ldcz_tiles-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+}
+
+.ldcz_tile {
+    position: absolute;
+    width: var(--ldcz_tile-w);
+    height: var(--ldcz_tile-h);
+    background-image: var(--ldcz_bg-image);
+    background-size: var(--ldcz_slice-w) var(--ldcz_slice-h);
+    background-repeat: no-repeat;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    will-change: transform, opacity;
+    animation: ldcz_inhale var(--ldcz_duration, 3.5s) cubic-bezier(0.4, 0.1, 0.2, 1) infinite;
+    opacity: 0;
+}
+
+@keyframes ldcz_inhale {
+    0% {
+        transform: translate(0, 0) scale(1);
+        opacity: 0;
+    }
+
+    5% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1);
+    }
+
+    35% {
+        transform: translate(var(--ldcz_drift-x1, 10px), var(--ldcz_drift-y1, -5px)) scale(0.85);
+        opacity: 0.9;
+    }
+
+    65% {
+        transform: translate(calc(var(--ldcz_end-x)*0.6 + var(--ldcz_drift-x2, 5px)), calc(var(--ldcz_end-y)*0.6 + var(--ldcz_drift-y2, 5px))) scale(0.4);
+        opacity: 0.5;
+    }
+
+    100% {
+        transform: translate(var(--ldcz_end-x), var(--ldcz_end-y)) scale(0);
+        opacity: 0;
+    }
+}
+
+.ldcz_data-stream {
+    position: absolute;
+    top: 50%;
+    left: var(--ldcz_slice-w);
+    width: var(--ldcz_gap);
+    height: 2px;
+    transform: translateY(-50%);
+    pointer-events: none;
+    z-index: 1;
+    background: linear-gradient(90deg, rgba(180, 130, 255, 0.8), rgba(100, 200, 255, 0.5), rgba(180, 130, 255, 0.8));
+    background-size: 200% 100%;
+    animation: ldcz_streamFlow 1.5s linear infinite;
+    box-shadow: 0 0 10px rgba(180, 130, 255, 0.5), 0 0 20px rgba(100, 200, 255, 0.3);
+}
+
+@keyframes ldcz_streamFlow {
+    0% {
+        background-position: 200% 0;
+    }
+
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+.ldcz_chip-container {
+    position: relative;
+    width: var(--ldcz_chip-size);
+    height: var(--ldcz_chip-size);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ldcz_chip-glow {
+    position: absolute;
+    inset: -25px;
+    background: radial-gradient(circle, rgba(200, 160, 255, 0.35) 0%, transparent 70%);
+    animation: ldcz_chipGlowPulse 2.5s ease-in-out infinite;
+    pointer-events: none;
+    border-radius: 50%;
+}
+
+@keyframes ldcz_chipGlowPulse {
+
+    0%,
+    100% {
+        transform: scale(0.9);
+        opacity: 0.5;
+    }
+
+    50% {
+        transform: scale(1.3);
+        opacity: 0.9;
+    }
+}
+
+.ldcz_chip-default {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 0 12px rgba(180, 140, 255, 0.9)) drop-shadow(0 0 25px rgba(120, 100, 200, 0.5));
+    animation: ldcz_chipFloat 3s ease-in-out infinite;
+}
+
+@keyframes ldcz_chipFloat {
+
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-5px);
+    }
+}
+
+.ldcz_chip-custom {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 0 10px rgba(180, 140, 255, 0.8));
+    display: none;
+}
+
+.ldcz_molecules-layer {
+    position: absolute;
+    inset: -80px -120px -80px -20px;
+    pointer-events: none;
+    z-index: 6;
+}
+
+.ldcz_molecule {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    border-radius: 50%;
+    animation: ldcz_flyRight 2.5s ease-out infinite;
+    opacity: 0;
+}
+
+.ldcz_molecule_cus {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    animation: ldcz_flyRight 2.5s ease-out infinite;
+    opacity: 0;
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+}
+
+.ldcz_mol-dna_cus {
+    width: 18px;
+    height: 18px;
+    filter: drop-shadow(0 0 8px #00e5ff);
+}
+
+.ldcz_mol-rna_cus {
+    width: 14px;
+    height: 14px;
+    filter: drop-shadow(0 0 8px #a78bfa);
+}
+
+.ldcz_mol-protein_cus {
+    width: 20px;
+    height: 20px;
+    filter: drop-shadow(0 0 10px #ff4081);
+}
+
+.ldcz_mol-metab_cus {
+    width: 17px;
+    height: 17px;
+    filter: drop-shadow(0 0 8px #ffb300);
+}
+
+.ldcz_mol-epi_cus {
+    width: 12px;
+    height: 12px;
+    filter: drop-shadow(0 0 6px #c084fc);
+}
+
+.ldcz_mol-dna-pair_cus {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+}
+
+.ldcz_dna-helix-part_cus {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 8px #00e5ff);
+    animation: dnaTwist 1s linear infinite;
+}
+
+.ldcz_mol-dna-pair_cus .ldcz_dna-helix-part_cus:first-child {
+    top: 0;
+    left: 2px;
+}
+
+.ldcz_mol-dna-pair_cus .ldcz_dna-helix-part_cus:last-child {
+    bottom: 0;
+    left: 2px;
+}
+
+
+.ldcz_mol-dna {
+    width: 6px;
+    height: 6px;
+    background: var(--ldcz_accent-cyan);
+    box-shadow: 0 0 10px var(--ldcz_accent-cyan), 0 0 20px rgba(0, 229, 255, 0.7), 0 0 30px rgba(0, 229, 255, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+.ldcz_mol-rna {
+    width: 5px;
+    height: 5px;
+    background: #a78bfa;
+    box-shadow: 0 0 8px #a78bfa, 0 0 18px rgba(167, 139, 250, 0.6);
+}
+
+.ldcz_mol-protein {
+    width: 7px;
+    height: 7px;
+    background: var(--ldcz_accent-pink);
+    box-shadow: 0 0 12px var(--ldcz_accent-pink), 0 0 22px rgba(255, 64, 129, 0.7);
+    border-radius: 3px;
+}
+
+.ldcz_mol-metab {
+    width: 6px;
+    height: 6px;
+    background: var(--ldcz_accent-gold);
+    box-shadow: 0 0 10px var(--ldcz_accent-gold), 0 0 20px rgba(255, 179, 0, 0.7);
+}
+
+.ldcz_mol-epi {
+    width: 4px;
+    height: 4px;
+    background: #c084fc;
+    box-shadow: 0 0 8px #c084fc, 0 0 14px rgba(192, 132, 252, 0.6);
+}
+
+.ldcz_mol-dna-pair {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+}
+
+.ldcz_mol-dna-pair::before,
+.ldcz_mol-dna-pair::after {
+    content: '';
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    background: var(--ldcz_accent-cyan);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--ldcz_accent-cyan);
+    animation: ldcz_dnaTwist 1s linear infinite;
+}
+
+.ldcz_mol-dna-pair::before {
+    top: 0;
+    left: 2px;
+}
+
+.ldcz_mol-dna-pair::after {
+    bottom: 0;
+    left: 2px;
+}
+
+@keyframes ldcz_dnaTwist {
+    0% {
+        transform: translateX(0);
+    }
+
+    50% {
+        transform: translateX(4px);
+    }
+
+    100% {
+        transform: translateX(0);
+    }
+}
+
+@keyframes ldcz_flyRight {
+    0% {
+        transform: translate(-50%, -50%) scale(0.5);
+        opacity: 0;
+    }
+
+    15% {
+        opacity: 1;
+    }
+
+    30% {
+        transform: translate(calc(var(--ldcz_drift-x, 100px) * 0.6), calc(var(--ldcz_drift-y, 0px) * 0.6)) scale(1.3);
+        opacity: 0.9;
+    }
+
+    100% {
+        transform: translate(var(--ldcz_drift-x, 180px), var(--ldcz_drift-y, 50px)) scale(0.2);
+        opacity: 0;
+    }
+}
+
+.ldcz_progress-text {
+    text-indent: 2rem;
+    color: white;
+    width: 33% !important;
+    top: 82% !important;
+    text-align: justify;
+}
+
+.ldcz_progress-section {
+    width: 360px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    z-index: 20;
+    position: absolute;
+    top: 78%;
+}
+
+.ldcz_progress-dots {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0 8px;
+}
+
+.ldcz_progress-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #1a1a2e;
+    box-shadow: 0 0 5px rgba(120, 100, 180, 0.3);
+    animation: ldcz_dotOn 4s linear infinite;
+}
+
+.ldcz_dot1 {
+    animation-name: ldcz_dot1;
+}
+
+.ldcz_dot2 {
+    animation-name: ldcz_dot2;
+}
+
+.ldcz_dot3 {
+    animation-name: ldcz_dot3;
+}
+
+.ldcz_dot4 {
+    animation-name: ldcz_dot4;
+}
+
+.ldcz_dot5 {
+    animation-name: ldcz_dot5;
+}
+
+.ldcz_dot6 {
+    animation-name: ldcz_dot6;
+}
+
+@keyframes ldcz_dot1 {
+
+    0%,
+    3% {
+        background: #1a1a2e;
+    }
+
+    5%,
+    100% {
+        background: #b388ff;
+        box-shadow: 0 0 8px #b388ff;
+    }
+}
+
+@keyframes ldcz_dot2 {
+
+    0%,
+    14% {
+        background: #1a1a2e;
+    }
+
+    16%,
+    100% {
+        background: #b388ff;
+        box-shadow: 0 0 8px #b388ff;
+    }
+}
+
+@keyframes ldcz_dot3 {
+
+    0%,
+    26% {
+        background: #1a1a2e;
+    }
+
+    28%,
+    100% {
+        background: #b388ff;
+        box-shadow: 0 0 8px #b388ff;
+    }
+}
+
+@keyframes ldcz_dot4 {
+
+    0%,
+    38% {
+        background: #1a1a2e;
+    }
+
+    40%,
+    100% {
+        background: #b388ff;
+        box-shadow: 0 0 8px #b388ff;
+    }
+}
+
+@keyframes ldcz_dot5 {
+
+    0%,
+    50% {
+        background: #1a1a2e;
+    }
+
+    52%,
+    100% {
+        background: #b388ff;
+        box-shadow: 0 0 8px #b388ff;
+    }
+}
+
+@keyframes ldcz_dot6 {
+
+    0%,
+    62% {
+        background: #1a1a2e;
+    }
+
+    64%,
+    100% {
+        background: #b388ff;
+        box-shadow: 0 0 8px #b388ff;
+    }
+}
+
+.ldcz_progress-bar-track {
+    width: 100%;
+    height: 4px;
+    background: var(--ldcz_progress-track);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+
+.ldcz_progress-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #6c3cb0, #a855f7, #e84393);
+    animation: ldcz_progressFill 4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    /* animation: ldcz_progressFill 4s cubic-bezier(0.4, 0, 0.2, 1) infinite; */
+    box-shadow: 0 0 12px rgba(168, 85, 247, 0.6);
+    position: relative;
+    width: 0%;
+}
+
+.ldcz_progress-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #6c3cb0, #a855f7, #e84393);
+    animation: none;
+    box-shadow: 0 0 12px rgba(168, 85, 247, 0.6);
+    position: relative;
+    width: 0%;
+    transition: none;
+}
+
+@keyframes ldcz_progressFill {
+    0% {
+        width: 0%;
+    }
+
+    60% {
+        width: 40%;
+    }
+
+    80% {
+        width: 77%;
+    }
+
+    100% {
+        width: 83.33%;
+    }
+}
+
+.ldcz_progress-bar-fill::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translate(50%, -50%);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 0 12px #fff, 0 0 28px rgba(200, 180, 240, 0.9);
+    animation: ldcz_tipGlow 1s ease-in-out infinite alternate;
+}
+
+@keyframes ldcz_tipGlow {
+    from {
+        box-shadow: 0 0 8px #fff, 0 0 18px rgba(200, 180, 240, 0.7);
+    }
+
+    to {
+        box-shadow: 0 0 14px #fff, 0 0 32px rgba(200, 180, 240, 1), 0 0 48px rgba(168, 85, 247, 0.8);
+    }
+}
+
+.ldcz_progress-shine {
+    position: absolute;
+    top: 0;
+    left: -50%;
+    width: 40%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+    animation: ldcz_shine 2.2s ease-in-out infinite;
+    border-radius: 4px;
+    pointer-events: none;
+}
+
+@keyframes ldcz_shine {
+    from {
+        left: -50%;
+    }
+
+    to {
+        left: 130%;
+    }
+}
+
+@media (max-width: 800px) {
+    :root {
+        --ldcz_slice-w: 240px;
+        --ldcz_slice-h: 180px;
+        --ldcz_gap: 30px;
+        --ldcz_chip-size: 80px;
+    }
+
+    .ldcz_tile {
+        width: calc(var(--ldcz_slice-w)/10);
+        height: calc(var(--ldcz_slice-h)/10);
+    }
+
+    .ldcz_progress-section {
+        width: 260px;
+    }
+
+    .ldcz_data-stream {
+        left: var(--ldcz_slice-w);
+        width: var(--ldcz_gap);
+    }
+
+    .ldcz_molecules-layer {
+        inset: -60px -80px -60px -10px;
+    }
+}
