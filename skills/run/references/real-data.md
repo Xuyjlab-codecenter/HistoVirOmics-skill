@@ -101,7 +101,9 @@ source,canonical
 ```
 
 `source` can be an index or an exact source channel name. `canonical` must be
-one of the 50 HistoVirOmics channel names. Missing canonical channels are
+one of the 50 HistoVirOmics channel names. If the source has no channel names and
+exactly 50 channels, set `"assume_canonical_order": true` only when you know the
+order is the canonical HistoVirOmics order; otherwise the importer refuses. Missing canonical channels are
 written as zeros; extra source channels are ignored. The importer writes
 `MIF/<slice>_ROSIE.tiff` with 50 pages, so the existing `21_mif_zarr`,
 `22_protein_csv` and `23_protein_png` stages work unchanged.

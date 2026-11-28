@@ -269,9 +269,10 @@ def _channel_map(spec, source_names, n_source):
                 mapping[i] = di
         if mapping:
             return mapping
-    if n_source == len(CANONICAL_CHANNELS):
+    if n_source == len(CANONICAL_CHANNELS) and spec.get("assume_canonical_order"):
         return {i: i for i in range(n_source)}
-    fail("protein channels cannot be mapped automatically; supply channel_map.csv")
+    fail("protein channels cannot be mapped automatically; supply channel_map.csv "
+         "(or set assume_canonical_order=true only if the 50-channel order is known)")
 
 
 def _resize_plane(plane, cw, ch):
