@@ -24,9 +24,19 @@ def main():
     try:
         adata = ad.read_zarr(gene)
         xy = np.asarray(adata.obsm["spatial"], dtype=float)
+        spot_names = [str(x) for x in adata.obs_names]
     except Exception:
-        g = zarr.open_group(gene, mode="r")
-        xy = np.asarray(g["obsm"]["spatial"])
+        gene_g = zarr.open_group(gene, mode="r")
+        xy = np.asarray(gene_g["obsm"]["spatial"])
+        spot_names = None
+        for key in ("_index", "index"):
+            try:
+                spot_names = [str(x) for x in gene_g["obs"][key][:]]
+                break
+            except Exception:
+                pass
+    if not spot_names or len(spot_names) != len(xy):
+        spot_names = [f"spot_{i}" for i in range(len(xy))]
     g = zarr.open_group(mif, mode="r")
     level = g["0"]
     _, mh, mw = level.shape
@@ -52,8 +62,7 @@ def main():
         if x1 <= x0 or y1 <= y0:
             vals.append(np.zeros(level.shape[0], dtype=np.float32)); continue
         vals.append(np.asarray(arr[:, y0:y1, x0:x1], dtype=np.float32).mean(axis=(1, 2)))
-    df = pd.DataFrame(np.asarray(vals).T, index=names,
-                      columns=[f"spot_{i}" for i in range(len(xy))])
+    df = pd.DataFrame(np.asarray(vals).T, index=names, columns=spot_names)
     out = os.path.join(p["mif"], "MIF_expression_dynamic_radius.csv")
     df.to_csv(out)
     print(json.dumps({"ok": True, "stage": "22_protein_csv", "shape": list(df.shape),
