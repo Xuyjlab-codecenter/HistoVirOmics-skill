@@ -375,6 +375,8 @@ def main():
     if not os.path.isfile(manifest_path):
         fail("real-data manifest not found: %s" % manifest_path)
     manifest = read_manifest(manifest_path)
+    if manifest.get("slice") and str(manifest["slice"]) != str(p["slice"]):
+        fail("manifest slice %r does not match run slice %r" % (manifest["slice"], p["slice"]))
     state = {"schema": "histoviriomics-real-data-state/1",
              "manifest": os.path.abspath(manifest_path), "gene": None, "protein": None}
     if manifest.get("gene"):

@@ -33,7 +33,7 @@ def aucell_score(expr, gene_sets, max_frac=0.05, chunk=2000):
     n_genes = len(genes)
     max_rank = max(1, int(np.floor(n_genes * max_frac)))
     # rank 1 = highest expression; use average ranks for ties
-    out = pd.DataFrame(index=expr.index, columns=list(gene_sets), dtype=np.float32)
+    out = pd.DataFrame(index=expr.index, columns=list(gene_sets), dtype=np.float64)
     set_idx = {}
     for name, gs in gene_sets.items():
         idx = np.where(np.isin(genes, gs))[0]
