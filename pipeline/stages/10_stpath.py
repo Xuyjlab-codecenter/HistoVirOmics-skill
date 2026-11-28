@@ -54,6 +54,15 @@ def main():
     ap.add_argument("--config", required=True)
     a = ap.parse_args()
     cfg = load(a.config); p = paths(cfg)
+    state_path = os.path.join(p["run"], "real_data_state.json")
+    if os.path.isfile(state_path):
+        try:
+            state = json.load(open(state_path))
+        except Exception:
+            state = {}
+        if state.get("gene"):
+            print(json.dumps({"ok": True, "stage": "10_stpath", "skipped": "real STPath gene supplied by 05_import_real"}))
+            return
     src = p["src"]
     if not os.path.isfile(os.path.join(src, "gene_st.csv")):
         alt = os.path.join(src, "STPath-main")

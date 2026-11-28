@@ -20,6 +20,7 @@ GPU is strongly recommended. CPU fallback is supported but slow (ROSIE is the bo
 |---|---|---|---|
 | `00_ingest` | `.tif/.tiff` (`.svs` via QuPath/Bio-Formats in Tier B) | `HE/<id>.zarr` | RGB OME-Zarr, chunks (1,256,256) |
 | `01_tissue` | HE TIFF | `tissue/mask.png`, `tissue/crop.tif` | one shared Otsu mask; all models use it |
+| `05_import_real` | real h5ad/CSV/OME-TIFF | compatibility gene/protein artifacts + `real_data_state.json` | optional; replaces STPath/ROSIE for declared modalities |
 | `10_stpath` | cropped HE | `stpath/pred_gene_expression.h5ad`, `pred_gene_expression.csv`, `coords.npy` | 112 px tiles; GigaPath features; STFM zero-shot |
 | `11_aucell` | STPath CSV + `kegg_metabolic_genesets_hsa.csv` | `auc_scores.csv` | Python rank-AUC; R AUCell optional, aucMaxRank=5% |
 | `12_gene_zarr` | h5ad + AUC CSV | `gene_daixiepathway/output_adata.zarr`, `output_adata_pwy.zarr` | pwy zarr is rebuilt when its producer is unavailable |
@@ -66,6 +67,14 @@ $RUN/
 7. **AUCell/Rarr**: `11_aucell` uses the Python rank-AUC implementation by default; R AUCell is optional.
 8. **Wasserstein/4-threshold coupling**: not in the original code; port the R1.3 scripts from `/data2/chenzhe/改稿工作区/R1.3_threshold_variants/`.
 9. **Licensing**: ROSIE CC BY-NC, Loki/S2Omics/UNI non-commercial, GigaPath terms. The skill is for academic use; do not claim commercial redistribution.
+
+## Real-data replacement
+
+`05_import_real` accepts a `real_data.json` manifest (gene h5ad/CSV, protein
+OME-TIFF/OME-Zarr) and writes the compatibility artifacts. It rejects
+out-of-crop coordinates and requires an explicit channel map when channels
+cannot be matched. See `references/real-data.md`; real cell segmentation and
+serial-section registration are not implemented yet.
 
 ## From-zero install
 

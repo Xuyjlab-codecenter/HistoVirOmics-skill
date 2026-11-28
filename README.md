@@ -64,6 +64,18 @@ bash skills/run/scripts/bootstrap.sh --install --with-weights --accept-license -
 
 The first command installs Python 3.10 (via uv), the core and model venvs, pinned STPath/ROSIE sources, and QuPath. The second downloads licensed weights; gated ROSIE/GigaPath weights need `HF_TOKEN` and license acceptance. On a CPU-only host the installer selects the small CPU torch wheel automatically; override with `HISTOVIRIOMICS_TORCH_INDEX_URL` if needed. Run `bootstrap.sh --check --json` afterwards and require `"ready": true` before `run_slide.sh`. Existing checkouts can be reused by setting `HISTOVIRIOMICS_STPATH_SRC` / `HISTOVIRIOMICS_ROSIE_SRC` (and `HISTOVIRIOMICS_QUPATH` for QuPath) instead of downloading.
 
+## Real data instead of predictions
+
+Pass `--real-data real_data.json` to `run_slide.sh` to use real spatial
+transcriptomics (`.h5ad` or expression/spatial CSV) and/or real multiplex
+protein (OME-TIFF/OME-Zarr) instead of STPath/ROSIE predictions. The importer
+requires explicit coordinate space, gene identifiers/normalization, and a
+protein channel map; it rejects coordinates outside the H&E crop instead of
+silently zeroing them. See `skills/run/references/real-data.md`.
+
+This is a first version: real cell segmentation and serial-section
+registration are not imported yet, and "any format" is not claimed.
+
 ## Repository layout
 
 ```text

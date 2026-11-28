@@ -1,8 +1,8 @@
 ---
 name: run
-description: Run the HistoVirOmics Tier A pipeline on one H&E slide (environment check/install, tissue crop, STPath, ROSIE, QuPath, AUCell, texture clustering, mechanical stress, gene–protein coupling, zarr/thumbnails), then launch the local linked analysis interface. Tier B Loki/S2Omics and Wasserstein stages are documented separately. Use when the user asks to run HistoVirOmics on a slide, reproduce the HistoVirOmics UI locally, or diagnose a one-slide HistoVirOmics run.
+description: Run the HistoVirOmics Tier A pipeline on one H&E slide (environment check/install, tissue crop, STPath, ROSIE, QuPath, AUCell, texture clustering, mechanical stress, gene–protein coupling, zarr/thumbnails), optionally importing real spatial transcriptomics/protein data instead of predictions, then launch the local linked analysis interface. Tier B Loki/S2Omics and Wasserstein stages are documented separately. Use when the user asks to run HistoVirOmics on a slide, reproduce the HistoVirOmics UI locally, replace predicted modalities with real data, or diagnose a one-slide HistoVirOmics run.
 when_to_use: Trigger phrases include "run HistoVirOmics on this slide", "build a HistoVirOmics slice", "launch the HistoVirOmics interface", "one-slide HistoVirOmics smoke test", "HistoVirOmics local UI".
-argument-hint: "<slide.tif|slide.tiff> [--out DIR] [--profile smoke|full] [--resume]"
+argument-hint: "<slide.tif|slide.tiff> [--real-data real_data.json] [--out DIR] [--profile smoke|full] [--resume]"
 allowed-tools: "Bash(${CLAUDE_SKILL_DIR}/scripts/bootstrap.sh *) Bash(${CLAUDE_SKILL_DIR}/scripts/install_python.sh *) Bash(${CLAUDE_SKILL_DIR}/scripts/fetch_sources.sh *) Bash(${CLAUDE_SKILL_DIR}/scripts/fetch_qupath.sh *) Bash(${CLAUDE_SKILL_DIR}/scripts/run_slide.sh *) Bash(${CLAUDE_SKILL_DIR}/scripts/verify.sh *) Bash(${CLAUDE_SKILL_DIR}/scripts/serve.sh *) Read"
 license: MIT
 compatibility: Linux x86_64 (tested), macOS arm64 best-effort (the automatic QuPath bundle is Linux-only). Python 3.10+ is required; bootstrap --install-python installs a user-space Python 3.10 via uv if the host has none. Native full install also needs git, curl/wget, and tar. Java/Node/R are not required for the Tier A path (QuPath bundles its JRE; AUCell has a Python implementation). GPU strongly recommended for STPath/ROSIE; CPU fallback is slow. About 40 GB free disk for the smoke profile, 90 GB for full.
@@ -82,7 +82,28 @@ bash "${CLAUDE_SKILL_DIR}/scripts/run_slide.sh" --slide SLIDE --out "$DATA/runs/
 
 Long runs (ROSIE/STPath/QuPath) can take hours; run this command in the background with your agent's own background-execution facility and poll `stages/*/done.json` or `logs/*.log`.
 
-Stages: `00_ingest`, `01_tissue`, `10_stpath`, `11_aucell`, `12_gene_zarr`, `20_rosie`, `21_mif_zarr`, `22_protein_csv`, `23_protein_png`, `40_qupath`, `41_cell_zarr`, `42_density_contours`, `50_cluster`, `55_roi_weights`, `60_mechanical`, `61_coupling`, `62_lixue_wa`, `63_thresholds`, `64_coupling_wa`, `70_moran`, `80_thumbnails`, `90_manifest`. Each stage writes `stages/<name>/done.json`; `--resume` skips completed stages (marker-based).
+Stages: `00_ingest`, `01_tissue`, `05_import_real`, `10_stpath`, `11_aucell`, `12_gene_zarr`, `20_rosie`, `21_mif_zarr`, `22_protein_csv`, `23_protein_png`, `40_qupath`, `41_cell_zarr`, `42_density_contours`, `50_cluster`, `55_roi_weights`, `60_mechanical`, `61_coupling`, `62_lixue_wa`, `63_thresholds`, `64_coupling_wa`, `70_moran`, `80_thumbnails`, `90_manifest`. Each stage writes `stages/<name>/done.json`; `--resume` skips completed stages (marker-based).
+
+## 2b. Real data instead of predictions (optional)
+
+If the user has real spatial transcriptomics and/or multiplex protein data, pass
+a manifest with `--real-data`:
+
+```bash
+bash "${CLAUDE_SKILL_DIR}/scripts/run_slide.sh" --slide SLIDE \
+  --real-data /path/to/real_data.json \
+  --out "$DATA/runs/one-slide" --data-dir "$DATA" --profile smoke --resume --json
+```
+
+`05_import_real` converts the declared modalities and writes
+`real_data_state.json`; `10_stpath` and/or `20_rosie` skip themselves. The
+manifest must declare coordinates, gene IDs/normalization, and protein channel
+mapping. Read `references/real-data.md` for the schema.
+
+Do not promise "any format". Supported readers are h5ad/CSV for genes and
+OME-TIFF/OME-Zarr for protein; other formats need a new reader. If the manifest
+is missing coordinate-space or channel-map information, stop and ask for it
+instead of guessing.
 
 ## 3. Verify
 

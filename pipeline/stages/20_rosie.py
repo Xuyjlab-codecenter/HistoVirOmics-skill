@@ -26,6 +26,15 @@ def find_rosie(cfg, src):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--config", required=True)
     a = ap.parse_args(); cfg = load(a.config); p = paths(cfg)
+    state_path = os.path.join(p["run"], "real_data_state.json")
+    if os.path.isfile(state_path):
+        try:
+            state = json.load(open(state_path))
+        except Exception:
+            state = {}
+        if state.get("protein"):
+            print(json.dumps({"ok": True, "stage": "20_rosie", "skipped": "real ROSIE protein supplied by 05_import_real"}))
+            return
     src = p["src"]
     rosie = find_rosie(cfg, src)
     model = os.path.join(p["weights"], "rosie", "best_model_single.pth")

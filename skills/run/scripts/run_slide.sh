@@ -4,8 +4,8 @@ HERE="$(cd "$(dirname "$0")" && pwd -P)"
 SKILL_DIR="$(cd "$HERE/.." && pwd -P)"
 ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$SKILL_DIR/../.." && pwd -P)}"
 DATA="${CLAUDE_PLUGIN_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/histoviriomics}"
-SLIDE=""; OUT=""; PROFILE="smoke"; ORGAN="Others"; MPP=""; RESUME=0
-STAGES="00_ingest 01_tissue 10_stpath 11_aucell 12_gene_zarr 20_rosie 21_mif_zarr 22_protein_csv 23_protein_png 40_qupath 41_cell_zarr 42_density_contours 50_cluster 55_roi_weights 60_mechanical 61_coupling 62_lixue_wa 63_thresholds 64_coupling_wa 70_moran 80_thumbnails 90_manifest"
+SLIDE=""; OUT=""; PROFILE="smoke"; ORGAN="Others"; MPP=""; RESUME=0; REAL_DATA=""
+STAGES="00_ingest 01_tissue 05_import_real 10_stpath 11_aucell 12_gene_zarr 20_rosie 21_mif_zarr 22_protein_csv 23_protein_png 40_qupath 41_cell_zarr 42_density_contours 50_cluster 55_roi_weights 60_mechanical 61_coupling 62_lixue_wa 63_thresholds 64_coupling_wa 70_moran 80_thumbnails 90_manifest"
 while [ $# -gt 0 ]; do
   case "$1" in
     --slide) SLIDE="$2"; shift 2;;
@@ -14,6 +14,7 @@ while [ $# -gt 0 ]; do
     --profile) PROFILE="$2"; shift 2;;
     --organ) ORGAN="$2"; shift 2;;
     --mpp) MPP="$2"; shift 2;;
+    --real-data) REAL_DATA="$2"; shift 2;;
     --resume) RESUME=1; shift;;
     --stages) STAGES="$2"; shift 2;;
     --json) shift;;
@@ -22,6 +23,10 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$SLIDE" ] || { echo "missing --slide" >&2; exit 2; }
 [ -f "$SLIDE" ] || { echo "slide not found: $SLIDE" >&2; exit 2; }
+[ -z "$REAL_DATA" ] || [ -f "$REAL_DATA" ] || { echo "real-data manifest not found: $REAL_DATA" >&2; exit 2; }
+if [ -n "$REAL_DATA" ]; then
+  case " $STAGES " in *" 05_import_real "*) ;; *) echo "--real-data requires 05_import_real in --stages" >&2; exit 2;; esac
+fi
 case "$SLIDE" in
   *.svs|*.SVS) echo "Tier A does not read .svs directly; convert it to TIFF first (QuPath/Bio-Formats)" >&2; exit 2;;
 esac
@@ -36,13 +41,14 @@ if [ ! -x "$CORE_PY" ] && [ -f "$DATA/state/python.path" ]; then
 fi
 [ -x "$CORE_PY" ] || CORE_PY="$(command -v python3.10 2>/dev/null || command -v python3 2>/dev/null || true)"
 [ -x "$CORE_PY" ] || { echo "Python runtime not found; run bootstrap.sh --install --with-all --data-dir $DATA" >&2; exit 3; }
-"$CORE_PY" - "$CONFIG" "$SLIDE" "$SLICE" "$RUN" "$DATA" "$ORGAN" "$MPP" "$PROFILE" <<'PY'
+"$CORE_PY" - "$CONFIG" "$SLIDE" "$SLICE" "$RUN" "$DATA" "$ORGAN" "$MPP" "$PROFILE" "$REAL_DATA" <<'PY'
 import json,sys,os
-cfg,slide,sid,run,data,organ,mpp,profile=sys.argv[1:]
+cfg,slide,sid,run,data,organ,mpp,profile,real_data=sys.argv[1:]
 json.dump({"slice":sid,"input":os.path.abspath(slide),"run_root":os.path.abspath(run),
            "weights":os.path.join(data,"weights"),"src":os.path.join(data,"src"),
            "organ":organ or "Others","tech":"Visium","mpp":float(mpp) if mpp else None,
-           "profile":profile},open(cfg,"w"),indent=2)
+           "profile":profile,"real_data":os.path.abspath(real_data) if real_data else None},
+          open(cfg,"w"),indent=2)
 PY
 # Reuse interpreters recorded by bootstrap.sh when no explicit override is set.
 if [ -f "$DATA/state/interpreters.json" ]; then
@@ -68,6 +74,16 @@ PY
   fi
 fi
 [ -x "$CORE_PY" ] || { echo "Python runtime not found: $CORE_PY; run bootstrap.sh --install --data-dir $DATA" >&2; exit 3; }
+REAL_GENE=0; REAL_PROTEIN=0
+if [ -n "$REAL_DATA" ]; then
+  eval "$("$CORE_PY" - "$REAL_DATA" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+print("REAL_GENE=%d" % (1 if d.get("gene") else 0))
+print("REAL_PROTEIN=%d" % (1 if d.get("protein") else 0))
+PY
+)"
+fi
 # Make explicit source overrides visible to stage scripts, which read $DATA/src.
 mkdir -p "$DATA/src"
 if [ -n "${HISTOVIRIOMICS_STPATH_SRC:-}" ] && [ ! -e "$DATA/src/STPath-main" ] && [ ! -L "$DATA/src/STPath-main" ]; then
@@ -87,14 +103,14 @@ fi
 # Fail before a multi-hour STPath/ROSIE run if a requested stage is missing its
 # runtime. bootstrap.sh --check reports the same categories.
 has_stage() { case " $STAGES " in *" $1 "*) return 0;; *) return 1;; esac; }
-if has_stage 10_stpath; then
+if has_stage 10_stpath && [ "$REAL_GENE" = 0 ]; then
   SP_PY="${HISTOVIRIOMICS_STPATH_PYTHON:-$CORE_PY}"
   [ -x "$SP_PY" ] || { echo "STPath Python not found: $SP_PY; run bootstrap.sh --install --with-all --data-dir $DATA" >&2; exit 3; }
   "$SP_PY" -c 'import torch, timm' 2>/dev/null || { echo "STPath runtime is missing torch/timm in $SP_PY; run bootstrap.sh --install --with-models --data-dir $DATA" >&2; exit 3; }
   SP_SRC="${HISTOVIRIOMICS_STPATH_SRC:-$DATA/src/STPath-main}"
   [ -d "$SP_SRC/stpath" ] && [ -f "$SP_SRC/gene_st.csv" ] || { echo "STPath source not found at $SP_SRC; run bootstrap.sh --install --with-sources --data-dir $DATA" >&2; exit 3; }
 fi
-if has_stage 20_rosie; then
+if has_stage 20_rosie && [ "$REAL_PROTEIN" = 0 ]; then
   RO_PY="${HISTOVIRIOMICS_ROSIE_PYTHON:-$CORE_PY}"
   [ -x "$RO_PY" ] || { echo "ROSIE Python not found: $RO_PY; run bootstrap.sh --install --with-all --data-dir $DATA" >&2; exit 3; }
   "$RO_PY" -c 'import torch' 2>/dev/null || { echo "ROSIE runtime is missing torch in $RO_PY; run bootstrap.sh --install --with-models --data-dir $DATA" >&2; exit 3; }
