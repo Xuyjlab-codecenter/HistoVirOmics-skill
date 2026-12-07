@@ -10,11 +10,16 @@ Given one H&E slide (`.tif`/`.tiff`; `.svs` needs conversion to TIFF first), the
 2. runs tissue cropping, STPath, ROSIE, QuPath segmentation, AUCell pathway scoring, H&E texture clustering, mechanical stress, gene–protein coupling, Moran's I, density contours, ROI weights, and zarr/thumbnail conversion;
 3. verifies every artifact;
 4. starts a local server that serves the HistoVirOmics frontend and the generated slice with HTTP Range support;
-5. prints the local URL and a verification report.
+5. prints the local URL and a verification report. The Coupling tab exposes the four thresholds, and the Stress tab exposes Euclidean/Wasserstein.
+
+The local interface includes ROI survival analysis. On a non-TCGA slide, the agent asks for the TCGA cohort code (e.g. BRCA) and the backend downloads the matching clinical/FPKM files from the public HuggingFace dataset `jiang-tao1/HMU-HVO-tcga-requirements` (see `skills/run/references/survival.md`).
 
 Tier B stages (Loki annotation and real S2Omics/UNI clustering) are tracked
 separately in `tests/ACCEPTANCE.md` and are not claimed as complete by the
-Tier A acceptance run; the Wasserstein stores are part of Tier A.
+Tier A acceptance run. The coupling module exposes four thresholds (`0.1`, `0.3`, `0.5`, `0.7`) ×
+Euclidean/Wasserstein (eight views), and the mechanical-stress module exposes
+both distance variants; all are part of Tier A and are selectors in the local
+interface.
 
 ## Install
 
@@ -45,7 +50,7 @@ The first run asks before downloading more than 1 GB. Durable state lives in `${
 
 - Linux x86_64 (tested) or macOS arm64 (best effort; the automatic QuPath bundle is Linux-only)
 - Python 3.10+; if missing, `bootstrap.sh --install-python` installs a user-space Python 3.10 via uv (no sudo)
-- NVIDIA GPU strongly recommended (STPath/ROSIE); CPU fallback is supported but slow
+- NVIDIA GPU strongly recommended (STPath/ROSIE); CPU fallback is supported but slow. Before a predicted run, check `$DATA/venvs/models/bin/python -c "import torch; print(torch.cuda.is_available())"`. If a GPU is present but this is `False`, reinstall the CUDA wheel (`--index-url https://download.pytorch.org/whl/cu121 --force-reinstall torch==2.3.1 torchvision==0.18.1`); a CPU-only wheel makes ROSIE fail on CUDA checkpoints and turns a smoke run into hours of CPU work.
 - ~40 GB free disk for the smoke profile, ~90 GB for full
 - `git`, `curl` or `wget`, and `tar` for the user-space downloads
 - Java/Node/R are not required for the Tier A path (QuPath bundles its JRE; AUCell has a Python implementation)

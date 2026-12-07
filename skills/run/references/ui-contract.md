@@ -37,12 +37,21 @@ MIME requirements: `.mjs` and `.js` as JavaScript; `.zarr` metadata/chunks as `a
   gene_daixiepathway/top25_moran_genes.csv
   geneXprotein/gene_protein_correlations.zarr
   geneXprotein/gene_protein_correlations_{0.1,0.3,0.5,0.7}.zarr
-  geneXprotein_wa/...
+  geneXprotein_wa/gene_protein_correlations_wa_{0.1,0.3,0.5,0.7}.zarr
   lixue/lixue.zarr + 3D HTML + scores CSV
   lixue_wa/lixue.zarr + 3D HTML + scores CSV
   histo/multi_region_spot_{coords,weight}.csv
   three_histo_area_<timestamp>.zarr   (writable, generated)
 ```
+
+## Threshold and distance controls
+
+| Module | Control | Values | Data path |
+|---|---|---|---|
+| Coupling | Four correlation thresholds | 0.1, 0.3, 0.5, 0.7 (plus the unfiltered default) | `geneXprotein/gene_protein_correlations_{0.1,0.3,0.5,0.7}.zarr` |
+| Stress | Distance selector | Euclidean, Wasserstein | `lixue/lixue.zarr`, `lixue_wa/lixue.zarr` |
+
+The Coupling selector is rendered as threshold buttons in `geneXprotein`; the Stress selector is rendered from `LIXUE_DISTANCE_OPTIONS`. Both must switch without a full page reload and without a JavaScript error. The Wasserstein coupling stores (`geneXprotein_wa/...`) are written by `64_coupling_wa`; expose them only if a coupling-distance selector is enabled.
 
 ## Actions
 
@@ -54,12 +63,20 @@ MIME requirements: `.mjs` and `.js` as JavaScript; `.zarr` metadata/chunks as `a
 | `FiveTypecurveAnalysis` | `slice, start, end` | `{data:"<{normal_distances, exp_array, pro_array, spot_mean_mat, metabolism_array, pressure_array}>"}` |
 | `SpotDistinctAnalysis` | `taskId, sliceid, taridsjson` | `{data:"<{sigData,volcanoData,compareScatterData}>", deprodata:"<{code:0,data:{pointsAll:[]}}>"}` |
 | `GoAnalysis` | `taskId, geneJson` | `{data:"<[{ID,Description,pvalue,p.adjust,geneID,Count,type}]>"}` |
-| `SurvivalAnalysis` | `taskId, tcga_cancer, geneJson` | ack; async job |
-| `CheckSurvivalStatus` | `taskId` | `{status:"running|completed|failed", data:<...>}` |
+| `SurvivalAnalysis` | `taskId, tcga_cancer, geneJson` | `{status:"running", taskId}`; starts a background job. `tcga_cancer` may be omitted; the backend falls back to `config.json` (`--tcga-cancer`). |
+| `CheckSurvivalStatus` | `taskId` | `{status:"running"}` or `{status:"completed", data:{success, can_plot, message, data:{survival:[...], p_value, cut_method, cut_value, group_counts, ...}}}` |
 | `BoxplotAnalysis` | `taskId, sliceid, cellJson` | `{data:"<[9 objects {cellValues,otherValues,p_value}]>"}` |
 | `ProCellCorAnalysis` | `taskId, slice, spotRadius, spot` | `{data:"<{data:[{x,y,p_value,correlation,xName,yName,significant}]}>"}` |
 | `cancelTask` | `taskId` | any ack |
 | `downloadSlice` | `slice` | binary archive |
+
+## Survival data
+
+ROI survival requires a TCGA cohort. The backend reads `tcga_cancer` from the
+request (or `config.json`), maps the ROI up-genes to Ensembl IDs, downloads the
+cohort from `jiang-tao1/HMU-HVO-tcga-requirements` when no local
+`survival/` tree exists, and returns Kaplan–Meier rows plus a log-rank P value.
+Ask the user for the cohort code before the run; see `references/survival.md`.
 
 ## Frontend conversion
 

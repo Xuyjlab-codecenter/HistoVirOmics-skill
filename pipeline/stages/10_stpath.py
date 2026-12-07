@@ -87,7 +87,11 @@ def main():
             arr = np.asarray(t)
             if arr.mean() > 240:
                 continue
-            coords.append([x, y])
+            # Store the tile centre, not its top-left corner.  The UI draws
+            # spot segmentations around obsm["spatial"]; using the top-left
+            # shifted every spot up-left by half a tile (~56 px) relative to
+            # the H&E.
+            coords.append([x + TILE / 2.0, y + TILE / 2.0])
             tiles.append(t)
     if not tiles:
         raise SystemExit("no tissue tiles found")
@@ -119,7 +123,21 @@ def main():
     if not genes:
         raise SystemExit("no valid genes in gene_st.csv")
 
-    agent = STPathInference(gene_voc_path=gene_voc, model_weight_path=stfm, device=device)
+    # Upstream STPathInference calls torch.load() without map_location, which
+    # fails on a CPU-only host when stfm.pth was serialized from CUDA tensors.
+    # Scope a default map_location override to the constructor; the model is
+    # then moved to the requested device by upstream code.
+    _orig_torch_load = torch.load
+
+    def _torch_load_to_device(*args, **kwargs):
+        kwargs.setdefault("map_location", device)
+        return _orig_torch_load(*args, **kwargs)
+
+    torch.load = _torch_load_to_device
+    try:
+        agent = STPathInference(gene_voc_path=gene_voc, model_weight_path=stfm, device=device)
+    finally:
+        torch.load = _orig_torch_load
     organ = cfg.get("organ") or "Others"
     if organ not in agent.tokenizer.organ_tokenizer.token2id:
         raise SystemExit(f"organ {organ!r} not in STPath vocabulary: "
@@ -135,8 +153,8 @@ def main():
         save_gene_names=genes,
     )
     adata.obs_names = [f"spot_{i}" for i in range(adata.n_obs)]
-    # STPath rescales coordinates internally for the model; store original crop pixels
-    # so every downstream viewer aligns with the H&E image.
+    # STPath rescales coordinates internally for the model; store the tile
+    # centres in crop pixels so every downstream viewer aligns with the H&E.
     adata.obsm["coordinates"] = coords.copy()
     adata.obsm["spatial"] = coords.copy()
     h5 = os.path.join(p["stpath"], "pred_gene_expression.h5ad")

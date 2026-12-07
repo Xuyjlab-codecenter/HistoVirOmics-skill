@@ -2040,6 +2040,33 @@ iframe {
   outline: 0.125rem solid #1976d2;
 }
 
+/* Euclidean / Wasserstein toggle, placed after the threshold buttons */
+#root4.activate .dys-dist-btn-group {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.25rem;
+}
+#root4.activate .dys-dist-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  border: 0.0625rem solid currentColor;
+  border-radius: 0.25rem;
+  margin-right: 0.25rem;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+#root4.activate .dys-dist-btn.is-active {
+  outline: 0.125rem solid #1976d2;
+}
+
 /* Responsive fine-tuning under small screen/narrow viewport */
 @media (max-width: 1200px) {
   #root4.activate .dys-res-btn {

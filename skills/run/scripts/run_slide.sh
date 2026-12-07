@@ -4,7 +4,7 @@ HERE="$(cd "$(dirname "$0")" && pwd -P)"
 SKILL_DIR="$(cd "$HERE/.." && pwd -P)"
 ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$SKILL_DIR/../.." && pwd -P)}"
 DATA="${CLAUDE_PLUGIN_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/histoviriomics}"
-SLIDE=""; OUT=""; PROFILE="smoke"; ORGAN="Others"; MPP=""; RESUME=0; REAL_DATA=""
+SLIDE=""; OUT=""; PROFILE="smoke"; ORGAN="Others"; TCGA_CANCER=""; MPP=""; RESUME=0; REAL_DATA=""
 STAGES="00_ingest 01_tissue 05_import_real 10_stpath 11_aucell 12_gene_zarr 20_rosie 21_mif_zarr 22_protein_csv 23_protein_png 40_qupath 41_cell_zarr 42_density_contours 50_cluster 55_roi_weights 60_mechanical 61_coupling 62_lixue_wa 63_thresholds 64_coupling_wa 70_moran 80_thumbnails 90_manifest"
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -13,6 +13,7 @@ while [ $# -gt 0 ]; do
     --data-dir) DATA="$2"; shift 2;;
     --profile) PROFILE="$2"; shift 2;;
     --organ) ORGAN="$2"; shift 2;;
+    --tcga-cancer) TCGA_CANCER="$2"; shift 2;;
     --mpp) MPP="$2"; shift 2;;
     --real-data) REAL_DATA="$2"; shift 2;;
     --resume) RESUME=1; shift;;
@@ -41,12 +42,13 @@ if [ ! -x "$CORE_PY" ] && [ -f "$DATA/state/python.path" ]; then
 fi
 [ -x "$CORE_PY" ] || CORE_PY="$(command -v python3.10 2>/dev/null || command -v python3 2>/dev/null || true)"
 [ -x "$CORE_PY" ] || { echo "Python runtime not found; run bootstrap.sh --install --with-all --data-dir $DATA" >&2; exit 3; }
-"$CORE_PY" - "$CONFIG" "$SLIDE" "$SLICE" "$RUN" "$DATA" "$ORGAN" "$MPP" "$PROFILE" "$REAL_DATA" <<'PY'
+"$CORE_PY" - "$CONFIG" "$SLIDE" "$SLICE" "$RUN" "$DATA" "$ORGAN" "$TCGA_CANCER" "$MPP" "$PROFILE" "$REAL_DATA" <<'PY'
 import json,sys,os
-cfg,slide,sid,run,data,organ,mpp,profile,real_data=sys.argv[1:]
+cfg,slide,sid,run,data,organ,tcga_cancer,mpp,profile,real_data=sys.argv[1:]
 json.dump({"slice":sid,"input":os.path.abspath(slide),"run_root":os.path.abspath(run),
            "weights":os.path.join(data,"weights"),"src":os.path.join(data,"src"),
-           "organ":organ or "Others","tech":"Visium","mpp":float(mpp) if mpp else None,
+           "organ":organ or "Others","tcga_cancer":tcga_cancer or None,
+           "tech":"Visium","mpp":float(mpp) if mpp else None,
            "profile":profile,"real_data":os.path.abspath(real_data) if real_data else None},
           open(cfg,"w"),indent=2)
 PY

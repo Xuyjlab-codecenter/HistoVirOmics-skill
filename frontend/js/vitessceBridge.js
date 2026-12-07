@@ -253,6 +253,43 @@
         });
     }
 
+    var mifWindowsSynced = Object.create(null);
+    function syncMifWindows(rootId) {
+        // The local UI keeps the MIF layer in the layer controller.  Its
+        // config sliders are 0..100000, which is correct for predicted ROSIE
+        // but makes real multiplex intensities (hundreds to thousands) look
+        // black.  Replace them with the per-channel omero windows written by
+        // 21_mif_zarr.
+        if (mifWindowsSynced[rootId]) return;
+        var vc = getViewConfig(rootId);
+        if (!vc) return;
+        var idx = mifImageIndex(vc);
+        if (idx < 0) return;
+        loadMifMeta().then(function (meta) {
+            var layers = readLayers(vc);
+            if (!layers) return;
+            var changed = false;
+            layers.forEach(function (layer) {
+                if (!layer || layer.index !== idx || !Array.isArray(layer.channels)) return;
+                layer.channels.forEach(function (ch) {
+                    var sel = ch.selection || {};
+                    var c = sel.c != null ? sel.c : sel.channel;
+                    var win = meta.windows[c];
+                    if (win && isFinite(win.min) && isFinite(win.max)) {
+                        ch.slider = [win.min, win.max];
+                        changed = true;
+                    }
+                });
+            });
+            if (changed) {
+                mifWindowsSynced[rootId] = true;
+                applyLayers(rootId, layers, false);
+            }
+        }).catch(function (err) {
+            console.warn("[HV bridge] MIF window sync failed", err);
+        });
+    }
+
     function onConfigChange(rootId, viewConfig) {
         if (now() < applyingUntil) return;
         if (rootId !== activeRootId) return; // only the visible tab drives shared state
@@ -260,6 +297,7 @@
         if (fov && !fovEqual(fov, sharedFov)) sharedFov = fov;
         var layers = readLayers(viewConfig);
         if (layers) sharedLayers = layers;
+        syncMifWindows(rootId);
     }
 
     function setActiveRoot(rootId) {
@@ -274,6 +312,7 @@
             }
             if (sharedFov) applyFov(rootId, sharedFov);
             if (sharedLayers) applyLayers(rootId, sharedLayers, true);
+            syncMifWindows(rootId);
         })();
     }
 

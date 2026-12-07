@@ -89,11 +89,37 @@ def main():
         axes[0] = {"name": "c", "type": "channel"}
         ms["axes"] = axes
     g.attrs["multiscales"] = [ms]
+    # Display windows.  Predicted ROSIE values are already ~[0, 1], but real
+    # multiplex protein intensities can span several orders of magnitude; a
+    # fixed 0..1 window would saturate every real channel in the Vitessce
+    # overlay.  Use robust per-channel percentiles when the run imported real
+    # protein, and keep the historical 0..1 window for predictions.
+    real_protein = False
+    state_path = os.path.join(p["run"], "real_data_state.json")
+    if os.path.isfile(state_path):
+        try:
+            with open(state_path) as f:
+                real_protein = bool(json.load(f).get("protein"))
+        except Exception:
+            real_protein = False
+    windows = []
+    for i in range(arr.shape[0]):
+        lo, hi = 0.0, 1.0
+        if real_protein:
+            plane = arr[i][np.isfinite(arr[i])]
+            nz = plane[plane != 0]
+            if nz.size:
+                lo = float(np.percentile(nz, 1))
+                hi = float(np.percentile(nz, 99.5))
+            if not hi > lo:
+                hi = lo + 1.0
+        windows.append((lo, hi))
     g.attrs["omero"] = {"channels": [
         {"label": name, "color": "FFFFFF",
-         "window": {"start": 0, "end": 1, "min": 0, "max": 1}} for name in CHANNELS]}
+         "window": {"start": lo, "end": hi, "min": lo, "max": hi}}
+        for name, (lo, hi) in zip(CHANNELS, windows)]}
     print(json.dumps({"ok": True, "stage": "21_mif_zarr", "shape": list(arr.shape),
-                      "ome_tiff": ome_tif, "out": out}))
+                      "ome_tiff": ome_tif, "out": out, "real_data_window": real_protein}))
 
 
 if __name__ == "__main__":

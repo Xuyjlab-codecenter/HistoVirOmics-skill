@@ -167,9 +167,16 @@ def build(sample: str, out_root: str) -> dict:
                 "neighbourhood, which failed the pre-registered split-half/"
                 "random-control gate. Not confirmatory; main lixue is Euclidean.\n")
 
+    pool_median = pool_info.get("median") if isinstance(pool_info, dict) else None
+    try:
+        pool_median = float(pool_median)
+        if not np.isfinite(pool_median):
+            pool_median = None
+    except (TypeError, ValueError):
+        pool_median = None
+
     return {"sample": sample, "n_spots": int(n), "n_cells": int(len(df_cell)),
-            "sigma_w": float(sigma_w), "pool_median": float(pool_info.get("median", np.nan))
-            if isinstance(pool_info, dict) else None,
+            "sigma_w": float(sigma_w), "pool_median": pool_median,
             "seconds": round(time.perf_counter() - t0, 2),
             "avg_range": [float(avg_w.min()), float(avg_w.max())],
             "gauss_range": [float(gauss_w.min()), float(gauss_w.max())]}

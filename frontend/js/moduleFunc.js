@@ -589,37 +589,10 @@ function activeVitessRootId() {
     const id = $("#elevator>div.active").attr("id");
     return ELEVATOR_TO_ROOT[id] || 'root';
 }
-function deferMifLayerForConfig(cfg) {
-    // Vitessce fetches tiles for every layer in spatialImageLayer, even when
-    // visible:false.  Remove the hidden 50-channel MIF layer before mounting;
-    // vitessceBridge.js re-inserts it on demand.
-    try {
-        const files = (cfg.datasets && cfg.datasets[0] && cfg.datasets[0].files) || [];
-        let images = null;
-        for (const f of files) {
-            const imgs = f && f.options && f.options.images;
-            if (Array.isArray(imgs) && imgs.some(im => im && im.name === 'MIF')) { images = imgs; break; }
-        }
-        if (!images) return;
-        const mifIndex = images.findIndex(im => im && im.name === 'MIF');
-        if (mifIndex < 0) return;
-        const space = cfg.coordinationSpace && cfg.coordinationSpace.spatialImageLayer;
-        if (!space) return;
-        Object.keys(space).forEach(scope => {
-            if (Array.isArray(space[scope])) {
-                space[scope] = space[scope].filter(layer => !layer || layer.index !== mifIndex);
-            }
-        });
-    } catch (e) {
-        console.warn('[HV] could not defer MIF layer', e);
-    }
-}
-
 function mountVitessRoot(rootId) {
     const cfg = VITESS_CONFIGS[rootId];
     if (!cfg || VITESS_MOUNTED[rootId] || !document.getElementById(rootId)) return false;
     VITESS_MOUNTED[rootId] = true;
-    deferMifLayerForConfig(cfg);
     renderVitessce(rootId, cfg);
     // The UI-specific labels ("cells", "pathways", "correlations", ...) are
     // applied once this lazily mounted tab has produced its info texts.

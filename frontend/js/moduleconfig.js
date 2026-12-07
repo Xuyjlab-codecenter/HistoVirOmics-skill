@@ -86,16 +86,48 @@ const dys_urls = [
   base_dir + slice + "/geneXprotein/gene_protein_correlations_0.7.zarr"
 ];
 
-let dys_urls_used = 0; // Default 0->Resolution 1
+// Wasserstein coupling stores. There is no unfiltered base store in
+// geneXprotein_wa, so the threshold index is clamped to 0.1-0.7.
+const dys_wa_urls = [
+  base_dir + slice + "/geneXprotein_wa/gene_protein_correlations_wa_0.1.zarr",
+  base_dir + slice + "/geneXprotein_wa/gene_protein_correlations_wa_0.3.zarr",
+  base_dir + slice + "/geneXprotein_wa/gene_protein_correlations_wa_0.5.zarr",
+  base_dir + slice + "/geneXprotein_wa/gene_protein_correlations_wa_0.7.zarr"
+];
+
+let dys_urls_used = 0; // Default 0->Resolution 1 (Euclidean)
+let dys_distance_used = 0; // 0 Euclidean, 1 Wasserstein
 
 // The correspondence between button display order and dys_urls index
 const DYS_RES_CONFIG = [
-  { index: 1, label: "0.1", title: "Resolution 0.1" },
-  { index: 2, label: "0.3", title: "Resolution 0.3" },
-  { index: 3, label: "0.5", title: "Resolution 0.5" },
-  { index: 4, label: "0.7", title: "Resolution 0.7" },
-  { index: 0, label: "1",   title: "Resolution 1 (Default)" }
+  { index: 1, label: "0.1", title: "Threshold 0.1" },
+  { index: 2, label: "0.3", title: "Threshold 0.3" },
+  { index: 3, label: "0.5", title: "Threshold 0.5" },
+  { index: 4, label: "0.7", title: "Threshold 0.7" },
+  { index: 0, label: "1",   title: "Unfiltered default" }
 ];
+
+const DYS_DISTANCE_CONFIG = [
+  { index: 0, label: "E", title: "Euclidean distance" },
+  { index: 1, label: "W", title: "Wasserstein distance" }
+];
+
+function getDysUrl() {
+  if (dys_distance_used === 1) {
+    const waIndex = Math.min(Math.max(dys_urls_used - 1, 0), dys_wa_urls.length - 1);
+    return dys_wa_urls[waIndex];
+  }
+  return dys_urls[dys_urls_used];
+}
+
+function applyDysUrlToConfigs() {
+  const url = getDysUrl();
+  [config_dys, config_dysh].forEach((cfg) => {
+    if (cfg && cfg.datasets && cfg.datasets[0] && cfg.datasets[0].files && cfg.datasets[0].files[0]) {
+      cfg.datasets[0].files[0].url = url;
+    }
+  });
+}
 // function body
 if(1){
     function createDysResolutionButton(item, templateIcon) {
@@ -126,6 +158,10 @@ if(1){
             if (!root4 || !root4.classList.contains("activate")) return;
 
             dys_urls_used = Number(btn.dataset.resIndex);
+            // Wasserstein has no unfiltered base store; map the default to 0.1.
+            if (dys_distance_used === 1 && dys_urls_used === 0) {
+                dys_urls_used = 1;
+            }
 
             // Update selected status
             const group = btn.parentElement;
@@ -136,15 +172,7 @@ if(1){
             }
 
             // Replace the zarr path in config.sys and re render # root4
-            if (
-            typeof config_dys === "object" &&
-            config_dys.datasets &&
-            config_dys.datasets[0] &&
-            config_dys.datasets[0].files &&
-            config_dys.datasets[0].files[0]
-            ) {
-            config_dys.datasets[0].files[0].url = dys_urls[dys_urls_used];
-            }
+            applyDysUrlToConfigs();
 
             if (typeof renderVitessce === "function") {
                 if(timestamp){
@@ -185,6 +213,41 @@ if(1){
     DYS_RES_CONFIG.forEach((item) => {
         group.appendChild(createDysResolutionButton(item, anchorIcon));
     });
+
+    // Distance toggle: E = Euclidean, W = Wasserstein. The threshold buttons
+    // remain the same; the URL is selected by getDysUrl().
+    const distGroup = document.createElement("span");
+    distGroup.className = "dys-dist-btn-group";
+    DYS_DISTANCE_CONFIG.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `dys-dist-btn${item.index === dys_distance_used ? " is-active" : ""}`;
+        btn.title = item.title;
+        btn.dataset.distIndex = String(item.index);
+        btn.textContent = item.label;
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const root4 = document.getElementById("root4");
+            if (!root4 || !root4.classList.contains("activate")) return;
+            dys_distance_used = Number(btn.dataset.distIndex);
+            // geneXprotein_wa has no unfiltered base store; default to 0.1.
+            if (dys_distance_used === 1 && dys_urls_used === 0) {
+                dys_urls_used = 1;
+            }
+            root4.querySelectorAll(".dys-dist-btn").forEach((el) => {
+                el.classList.toggle("is-active", Number(el.dataset.distIndex) === dys_distance_used);
+            });
+            root4.querySelectorAll(".dys-res-btn").forEach((el) => {
+                el.classList.toggle("is-active", Number(el.dataset.resIndex) === dys_urls_used);
+            });
+            applyDysUrlToConfigs();
+            if (typeof renderVitessce === "function") {
+                renderVitessce("root4", timestamp ? config_dysh : config_dys);
+            }
+        });
+        distGroup.appendChild(btn);
+    });
+    group.appendChild(distGroup);
 
     anchorIcon.insertAdjacentElement("afterend", group);
     }
@@ -4911,37 +4974,99 @@ const config_lxh = {
     ]
 }
 /* ------------------------------------------------------------------ */
-/* R2.1: do not fetch the 50-channel MIF OME-Zarr until it is requested */
+/* R2.1: fit the first view to the image, not to a fixed zoom          */
 /* ------------------------------------------------------------------ */
+/* The original configs hard-coded spatialZoom = -2.598, a value tuned
+ * for one 2,000-px crop.  On a 1,200-px crop (or a 4,764 x 8,380
+ * production slice) it opens on a small tile.  Removing the initial
+ * coordination values lets Vitessce compute initialZoom/initialTarget
+ * from the loaded image and spot extents, so the whole H&E is visible
+ * at any slide size.  User pan/zoom still syncs through the FOV bridge. */
 ;(function () {
-    // Vitessce loads tiles for every image that has a spatialImageLayer entry,
-    // even when that layer is marked visible:false.  The MIF layer is hidden by
-    // default, so on a production slice it transferred ~16 MB of tiles that the
-    // user never saw.  Remove the layer here; vitessceBridge.js adds it back on
-    // demand ("Full-res MIF" buttons / channel picker).
-    const __hvAllConfigs = [config, config1, config2, config_c, config_dys, config_lx,
+    const cfgs = [config, config1, config2, config_c, config_dys, config_lx,
         config3, config4, config5, config_ch, config_dysh, config_lxh];
-    __hvAllConfigs.forEach(function (cfg) {
+    cfgs.forEach(function (cfg) {
         try {
-            const raster = (cfg.datasets[0].files || []).find(function (f) {
-                return f.fileType === 'raster.json';
-            });
-            if (!raster || !raster.options || !raster.options.images) return;
-            const mifIndex = raster.options.images.findIndex(function (im) {
-                return im && im.name === 'MIF';
-            });
-            if (mifIndex < 0) return;
-            const space = cfg.coordinationSpace && cfg.coordinationSpace.spatialImageLayer;
+            if (!cfg || !cfg.coordinationSpace) return;
+            delete cfg.coordinationSpace.spatialZoom;
+            delete cfg.coordinationSpace.spatialTargetX;
+            delete cfg.coordinationSpace.spatialTargetY;
+            delete cfg.coordinationSpace.spatialTargetZ;
+        } catch (e) {
+            console.warn('[HV] could not clear initial spatial FOV', e);
+        }
+    });
+})();
+
+/* ------------------------------------------------------------------ */
+/* R2.1: keep the H&E readable under the spot overlay                  */
+/* ------------------------------------------------------------------ */
+/* The predicted spots are 100 x 100 px squares that tile the whole
+ * crop.  At opacity 1 they hide the H&E image they were predicted from,
+ * which looks like the viewer opened on a small H&E tile.  A translucent
+ * overlay keeps the gene colour while the histology remains visible. */
+;(function () {
+    const cfgs = [config, config1, config2, config_c, config_dys, config_lx,
+        config3, config4, config5, config_ch, config_dysh, config_lxh];
+    cfgs.forEach(function (cfg) {
+        try {
+            const space = cfg && cfg.coordinationSpace &&
+                cfg.coordinationSpace.spatialSegmentationLayer;
             if (!space) return;
             Object.keys(space).forEach(function (scope) {
-                if (Array.isArray(space[scope])) {
-                    space[scope] = space[scope].filter(function (layer) {
-                        return layer.index !== mifIndex;
-                    });
+                const layer = space[scope];
+                if (layer && typeof layer === "object") {
+                    layer.opacity = 0.45;
+                    layer.stroked = true;
                 }
             });
         } catch (e) {
-            console.warn('[HV] could not defer MIF layer', e);
+            console.warn('[HV] could not soften spot overlay', e);
+        }
+    });
+})();
+
+
+/* ------------------------------------------------------------------ */
+/* R2.1: keep cluster controls, hide the raster blocks by default       */
+/* ------------------------------------------------------------------ */
+/* The original project stored cluster assignments in cluster/<slice>.zarr
+ * obsSets and drew the per-spot segmentation diamonds on top of the H&E.
+ * The cluster_*.zarr rasters are low-resolution colour maps that render
+ * as square blocks and cover the histology.  Keep the four cluster
+ * entries in Spatial Layers for control, but hide them by default and
+ * render them translucent if the user enables one; the diamonds and the
+ * H&E remain the default view. */
+;(function () {
+    const cfgs = [config, config1, config2, config_c, config_dys, config_lx,
+        config3, config4, config5, config_ch, config_dysh, config_lxh];
+    cfgs.forEach(function (cfg) {
+        try {
+            const files = (cfg.datasets && cfg.datasets[0] && cfg.datasets[0].files) || [];
+            let images = null;
+            for (const f of files) {
+                const imgs = f && f.options && f.options.images;
+                if (Array.isArray(imgs) && imgs.some(function (im) {
+                    return im && /^cluster_/.test(im.name);
+                })) { images = imgs; break; }
+            }
+            if (!images) return;
+            const clusterIdx = images.map(function (im, i) {
+                return im && /^cluster_/.test(im.name) ? i : -1;
+            }).filter(function (i) { return i >= 0; });
+            const space = cfg.coordinationSpace && cfg.coordinationSpace.spatialImageLayer;
+            if (!space) return;
+            Object.keys(space).forEach(function (scope) {
+                if (!Array.isArray(space[scope])) return;
+                space[scope].forEach(function (layer) {
+                    if (layer && clusterIdx.indexOf(layer.index) >= 0) {
+                        layer.visible = false;
+                        layer.opacity = 0.35;
+                    }
+                });
+            });
+        } catch (e) {
+            console.warn('[HV] could not drop cluster raster layers', e);
         }
     });
 })();

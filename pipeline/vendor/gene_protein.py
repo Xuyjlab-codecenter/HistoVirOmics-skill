@@ -173,12 +173,36 @@ def process_sample(sample_path, sample_name, feature_pairs):
         adata_corr.obs['clusters'] = np.zeros(adata_corr.n_obs, dtype=int)
     else:
         if adata_corr.n_vars > 1:
-            sc.pp.highly_variable_genes(adata_corr, n_top_genes=min(300, adata_corr.n_vars), flavor='cell_ranger')
+            n_top = min(300, adata_corr.n_vars)
+            try:
+                sc.pp.highly_variable_genes(adata_corr, n_top_genes=n_top, flavor='cell_ranger')
+            except ValueError as exc:
+                # Degenerate correlation matrices (e.g. a real-protein slice with
+                # mostly constant rows) make pandas cut() produce duplicate bin
+                # edges inside scanpy's cell_ranger binning. Fall back to a
+                # variance ranking, which has no binning step.
+                print("  ⚠️ cell_ranger HVG binning failed (%s); using variance ranking" % exc)
+                Xd = np.asarray(adata_corr.X, dtype=np.float64)
+                var = np.nanvar(Xd, axis=0)
+                order = np.argsort(var)[::-1][:n_top]
+                hvg = np.zeros(adata_corr.n_vars, dtype=bool)
+                hvg[order] = True
+                adata_corr.var['highly_variable'] = hvg
         else:
             adata_corr.var['highly_variable'] = True
 
         n_comps = min(50, adata_corr.n_vars - 1, adata_corr.n_obs - 1) if adata_corr.n_vars > 1 else 1
-        sc.pp.pca(adata_corr, n_comps=n_comps, svd_solver='arpack')
+        try:
+            sc.pp.pca(adata_corr, n_comps=n_comps, svd_solver='arpack')
+        except Exception as exc:
+            # Rank-deficient correlation matrices (many constant protein columns
+            # in a targeted real panel) can defeat arpack.
+            print("  ⚠️ arpack PCA failed (%s); retrying randomized" % exc)
+            try:
+                sc.pp.pca(adata_corr, n_comps=n_comps, svd_solver='randomized', random_state=0)
+            except Exception as exc2:
+                print("  ⚠️ PCA failed (%s); writing zero embedding" % exc2)
+                adata_corr.obsm['X_pca'] = np.zeros((adata_corr.n_obs, max(2, n_comps)), dtype=np.float32)
         n_neighbors = min(15, adata_corr.n_obs - 1) if adata_corr.n_obs > 1 else 1
         sc.pp.neighbors(adata_corr, n_neighbors=n_neighbors)
         sc.tl.umap(adata_corr)

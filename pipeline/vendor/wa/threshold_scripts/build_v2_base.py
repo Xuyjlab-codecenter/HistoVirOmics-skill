@@ -122,12 +122,31 @@ def build(sample, scaler="robust", pool_k=9, sel_k=9, cand_k=25):
 
     t = time.perf_counter()
     if adata_corr.n_vars > 1:
-        sc.pp.highly_variable_genes(
-            adata_corr, n_top_genes=min(300, adata_corr.n_vars), flavor="cell_ranger")
+        n_top = min(300, adata_corr.n_vars)
+        try:
+            sc.pp.highly_variable_genes(
+                adata_corr, n_top_genes=n_top, flavor="cell_ranger")
+        except ValueError as exc:
+            # Degenerate correlation matrices (targeted real panels leave many
+            # constant protein columns) produce duplicate cut() bin edges.
+            print("  ⚠️ cell_ranger HVG binning failed (%s); using variance ranking" % exc)
+            var = np.nanvar(np.asarray(adata_corr.X, dtype=np.float64), axis=0)
+            order = np.argsort(var)[::-1][:n_top]
+            hvg = np.zeros(adata_corr.n_vars, dtype=bool)
+            hvg[order] = True
+            adata_corr.var["highly_variable"] = hvg
     else:
         adata_corr.var["highly_variable"] = True
     n_comps = min(50, adata_corr.n_vars - 1) if adata_corr.n_vars > 1 else 1
-    sc.pp.pca(adata_corr, n_comps=n_comps, svd_solver="arpack")
+    try:
+        sc.pp.pca(adata_corr, n_comps=n_comps, svd_solver="arpack")
+    except Exception as exc:
+        print("  ⚠️ arpack PCA failed (%s); retrying randomized" % exc)
+        try:
+            sc.pp.pca(adata_corr, n_comps=n_comps, svd_solver="randomized", random_state=0)
+        except Exception as exc2:
+            print("  ⚠️ PCA failed (%s); writing zero embedding" % exc2)
+            adata_corr.obsm["X_pca"] = np.zeros((adata_corr.n_obs, max(2, n_comps)), dtype=np.float32)
     n_neighbors = min(15, adata_corr.n_obs - 1) if adata_corr.n_obs > 1 else 1
     sc.pp.neighbors(adata_corr, n_neighbors=n_neighbors)
     sc.tl.umap(adata_corr)

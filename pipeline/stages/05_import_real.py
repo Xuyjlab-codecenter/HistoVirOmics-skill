@@ -339,10 +339,27 @@ def import_protein(p, spec):
             out[i] = _resize_plane(arr[i], cw, ch)
         arr = out
     mapping = _channel_map(spec, source_names, arr.shape[0])
+    seen = {}
+    for si, di in mapping.items():
+        if si < 0 or si >= arr.shape[0]:
+            fail("channel_map source index %d is outside the %d source channels" % (si, arr.shape[0]))
+        if di in seen:
+            fail("channel_map maps both source %d and source %d to canonical %s"
+                 % (seen[di], si, CANONICAL_CHANNELS[di]))
+        seen[di] = si
+    # A mapped source plane that is entirely zero means the map (or the image)
+    # is wrong. This is the failure mode that silently produced 45/50 empty
+    # canonical channels when a map was written against the wrong channel order.
+    zero_sources = [si for si in sorted(mapping) if not np.any(arr[si])]
+    if zero_sources and not spec.get("allow_empty_channels"):
+        nonzero = [i for i in range(arr.shape[0]) if np.any(arr[i])]
+        fail("channel_map maps all-zero source channel(s) %s to %s; "
+             "non-zero source channels are %s. Fix channel_map.csv, or set "
+             "allow_empty_channels=true if a blank marker is expected."
+             % (zero_sources, [CANONICAL_CHANNELS[mapping[s]] for s in zero_sources], nonzero))
     out = np.zeros((len(CANONICAL_CHANNELS), ch, cw), dtype=np.float32)
     for si, di in mapping.items():
-        if 0 <= si < arr.shape[0]:
-            out[di] = arr[si]
+        out[di] = arr[si]
     if not np.any(out):
         fail("protein output is all zero; check channel mapping and source data")
     os.makedirs(p["mif"], exist_ok=True)
@@ -353,7 +370,10 @@ def import_protein(p, spec):
                      metadata={"ImageDescription": _ome_xml(ch, cw, CANONICAL_CHANNELS)},
                      photometric=None, compression=None)
     present = int(sum(1 for c in range(out.shape[0]) if np.any(out[c])))
+    unmapped_nonzero = [i for i in range(arr.shape[0]) if np.any(arr[i]) and i not in mapping]
     return {"channels": int(out.shape[0]), "present_channels": present,
+            "mapped": {CANONICAL_CHANNELS[di]: int(si) for si, di in sorted(mapping.items())},
+            "unmapped_nonzero_sources": unmapped_nonzero,
             "shape": [int(out.shape[0]), int(ch), int(cw)], "tiff": target}
 
 

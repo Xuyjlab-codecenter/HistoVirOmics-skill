@@ -48,13 +48,14 @@ The tester works in a new `mktemp -d` with fresh `HOME`, `CLAUDE_CONFIG_DIR`, `X
 | C5 | Disk preflight | `bootstrap.sh --install --min-free-gb 100000 --json` exits 6 with required/available GB | `disk-fail.json` |
 | C6 | Full readiness | after `--install --with-all` (without weights), `bootstrap.sh --check --json` reports `ready:false` and `missing` contains only `model:*` entries; after a valid `--weights-source`, it reports `ready:true` | `ready.json` |
 | C7 | No host mutation | install used no `sudo`, no `apt/yum/dnf` and left no files outside `DATA` | `install-hygiene.json` |
+| C8 | GPU/torch parity | if `nvidia-smi` reports a GPU, the model venv has `torch.cuda.is_available() == True`; if the host is CPU-only, the report says so explicitly | `gpu.json` |
 
 ### D. One-slide pipeline — Tier A
 
-Tier A covers ingest through the linked local UI. Loki/S2Omics model stages and
-Wasserstein variants (`lixue_wa`, `geneXprotein_wa`, four-threshold
-`geneXprotein`) are Tier B and are listed separately below; they are not part
-of the Tier A pass/fail result.
+Tier A covers ingest through the linked local UI. Loki/S2Omics model stages are
+Tier B and are listed separately below. The four-threshold `geneXprotein`
+stores and both distance variants (`lixue_wa`, `geneXprotein_wa`) are produced
+by Tier A stages 62–64 and are required by D2/D3; they are not deferred.
 
 | ID | Check | Pass condition | Evidence |
 |---|---|---|---|
@@ -88,6 +89,8 @@ reason, never as PASS without evidence.
 | E5 | Linked views | switching Gene/Metabolism/Texture/Cell/Coupling/Stress does not produce a JS error; at least three canvases render | `console.json`, `tabs.png` |
 | E6 | Loopback only | listener bound to `127.0.0.1` | `ss.txt` |
 | E7 | Clean shutdown | `serve.sh --stop` closes the port and reaps the pid | `stop.json` |
+| E8 | Threshold/distance selectors | The Coupling tab exposes four thresholds × Euclidean/Wasserstein (8 views) and the Stress tab exposes Euclidean/Wasserstein; each selector switches without a JS error | `selectors.json`, `selectors.png` |
+| E9 | ROI survival | a run with `--tcga-cancer BRCA` returns a completed survival payload with `n > 0` and at least one KM row | `survival.json` |
 
 ### F. Failure modes
 

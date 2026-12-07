@@ -65,7 +65,7 @@ $RUN/
 5. **Spot/patch join**: STPath `spot_*` (112 px stride) and Loki `patch_*` (112 px patch, 56 px stride) need a nearest-coordinate join table; do not assume equal IDs.
 6. **`output_adata_pwy.zarr` producer missing**: rebuild from `output_adata.zarr` obs pathway columns (X = pathway scores, var/_index = pathway names).
 7. **AUCell/Rarr**: `11_aucell` uses the Python rank-AUC implementation by default; R AUCell is optional.
-8. **Wasserstein/4-threshold coupling**: not in the original code; port the R1.3 scripts from `/data2/chenzhe/改稿工作区/R1.3_threshold_variants/`.
+8. **Wasserstein/4-threshold coupling**: implemented in `62_lixue_wa`, `63_thresholds` and `64_coupling_wa` using the vendored R1.3 scripts. Tier A requires the `geneXprotein` base + four threshold stores, `lixue_wa`, and the four `geneXprotein_wa` stores. The underlying Wasserstein variants remain labelled exploratory in the Methods, but they are not a deferred stage.
 9. **Licensing**: ROSIE CC BY-NC, Loki/S2Omics/UNI non-commercial, GigaPath terms. The skill is for academic use; do not claim commercial redistribution.
 
 ## Real-data replacement

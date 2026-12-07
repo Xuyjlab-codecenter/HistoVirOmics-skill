@@ -35,6 +35,8 @@ from starlette.responses import JSONResponse, FileResponse, Response, StreamingR
 from starlette.routing import Route, Mount
 from starlette.staticfiles import StaticFiles
 
+import survival as survival_mod
+
 Image.MAX_IMAGE_PIXELS = None
 
 ARGS = None
@@ -736,12 +738,44 @@ async def go_analysis(request):
     return JSONResponse({"data": "[]"})
 
 
+def _configured_tcga_cancer():
+    """Read the cohort code written by run_slide.sh (or slice_meta.json)."""
+    for name in ("config.json", "slice_meta.json"):
+        path = os.path.join(ARGS.meta_root, name)
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+        except Exception:
+            continue
+        for key in ("tcga_cancer", "survival", "cancer"):
+            value = data.get(key)
+            if value and str(value).strip().lower() not in ("--", "na", "none", "null", "undefined"):
+                return str(value).strip()
+    return None
+
+
 async def survival_analysis(request):
-    return JSONResponse({"status": "completed"})
+    p = await params(request)
+    task_id = p.get("taskId") or f"surv_{int(time.time() * 1000)}"
+    cancer = (p.get("tcga_cancer") or "").strip() or _configured_tcga_cancer()
+    try:
+        genes = json.loads(p.get("geneJson") or "[]")
+    except Exception:
+        genes = []
+    survival_mod.start_task(task_id, cancer, genes)
+    return JSONResponse({"status": "running", "taskId": task_id})
 
 
 async def check_survival(request):
-    return JSONResponse({"status": "failed", "message": "survival analysis is not available for a non-TCGA slide"})
+    p = await params(request)
+    task_id = p.get("taskId") or ""
+    task = survival_mod.get_task(task_id)
+    if task is None:
+        return JSONResponse({"status": "failed",
+                             "message": "survival task not found"})
+    return JSONResponse(task)
 
 
 async def boxplot_analysis(request):

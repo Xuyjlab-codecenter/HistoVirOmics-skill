@@ -108,6 +108,18 @@ written as zeros; extra source channels are ignored. The importer writes
 `MIF/<slice>_ROSIE.tiff` with 50 pages, so the existing `21_mif_zarr`,
 `22_protein_csv` and `23_protein_png` stages work unchanged.
 
+The map is validated against the image, not just against the list of names:
+
+- a source index outside the image is an error
+- two sources mapped to the same canonical channel is an error
+- a mapped source plane that is entirely zero is an error, because this is the
+  signature of a map written against the wrong channel order. The error names
+  the zero planes and the actually non-zero source channels. If a blank marker
+  is genuinely expected, set `"allow_empty_channels": true`.
+
+`real_data_state.json` reports the applied `mapped` pairs and any
+`unmapped_nonzero_sources` (non-zero source planes that were ignored).
+
 If the image is not already on the H&E crop grid, supply either:
 
 ```json
@@ -152,7 +164,8 @@ width/height bug.
 
 - coordinates are finite and inside the H&E crop
 - gene names are non-empty and unique
-- protein channel mapping is known
+- protein channel mapping is known, in range, one-to-one, and does not map an
+  all-zero source plane (unless `allow_empty_channels` is set)
 - output protein is not all zero
 - source formats/shapes are readable
 
