@@ -38,7 +38,7 @@ if os.path.exists(cfg):
     else:
         print("WARNING: base_sourceport pattern not found; check moduleconfig.js")
 
-# Patch TCGA metadata lookup: local runs have no row in filtered_data_cleaned.csv.
+# Patch TCGA metadata lookup: local runs have no row in sample_metadata.csv.
 mf = os.path.join(ROOT, "js", "moduleFunc.js")
 if os.path.exists(mf):
     text = open(mf, encoding="utf-8").read()

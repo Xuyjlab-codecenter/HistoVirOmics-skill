@@ -1,7 +1,7 @@
 /*
  * R2.1 sample browser.
  * Lists every slice known to the server (/api/slices) and joins the clinical
- * metadata shipped in data/filtered_data_cleaned.csv.  When the page is hosted
+ * metadata shipped in data/sample_metadata.csv.  When the page is hosted
  * statically (no API), the CSV alone is used so the browser still works.
  */
 (function () {
@@ -47,7 +47,7 @@
     }
 
     function loadCsv() {
-        return fetch("data/filtered_data_cleaned.csv", { cache: "force-cache" })
+        return fetch("data/sample_metadata.csv", { cache: "force-cache" })
             .then(function (r) {
                 if (!r.ok) throw new Error("CSV HTTP " + r.status);
                 return r.text();

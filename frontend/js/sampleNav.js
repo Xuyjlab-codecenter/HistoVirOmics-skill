@@ -56,7 +56,7 @@
     }
 
     function loadFromCsv() {
-        var url = (typeof base_sourceport !== "undefined" ? base_sourceport : "/") + "data/filtered_data_cleaned.csv";
+        var url = (typeof base_sourceport !== "undefined" ? base_sourceport : "/") + "data/sample_metadata.csv";
         return fetch(url, { cache: "force-cache" }).then(function (resp) {
             if (!resp.ok) throw new Error("HTTP " + resp.status);
             return resp.text();
