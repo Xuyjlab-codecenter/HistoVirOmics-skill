@@ -93,6 +93,7 @@ reason, never as PASS without evidence.
 | E9 | ROI survival | a run with `--tcga-cancer BRCA` returns a completed survival payload with `n > 0` and at least one KM row | `survival.json` |
 | E10 | ROI enrichment and cell metrics | `GoAnalysis.action` returns at least one BP/CC/MF term with `Description` and `p.adjust`; `SpotDistinctAnalysis.action` returns 85 pathway rows in `compareScatterData` with `group` in up/down/ns; `BoxplotAnalysis.action` returns 9 metric objects with `cellValues`/`otherValues`; `ProCellCorAnalysis.action` returns `xAxis` of 9 metrics, `yAxis` of the protein panel, and non-empty correlation rows; no JavaScript error | `roi_actions.json`, `roi_actions.png` |
 | E11 | Tutorial videos | all six referenced mp4 files exist; `/healthz` reports `videos.ok:true`; each returns 200 or 206 with `video/mp4` | `health.json`, `videos.json` |
+| E12 | Trajectory analysis | `FiveTypecurveAnalysis.action` for two endpoints returns the same rectangle-selected spots in either direction; `gene`, `protein`, `cell`, `metabolism` and `pressure` curves each render at least two points; no JavaScript error | `trajectory.json`, `trajectory.png` |
 
 ### F. Failure modes
 

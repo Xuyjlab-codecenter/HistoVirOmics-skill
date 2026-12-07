@@ -60,7 +60,7 @@ The Coupling selector is rendered as threshold buttons in `geneXprotein`; the St
 | `GetSpotsinfo` | `sliceid` | `{data:"<[{x,y}]>", patientInfo:"<[{mutation_status,...},{drug_status,...}]>"}` |
 | `StatisticBoxplot` | `slice` | `{data:"<{data:{cluster5,cluster8,cluster12,cluster15}}>"}`; each cluster has `metric_names`, `echarts_series`, `outliers_series`, `test_results` |
 | `LoadHistoBoxAnalysis` | `histo_type, threshold, slice_name` | `{data:"<{data:'<timestamp>'}>"}`; writes `three_histo_area_<timestamp>.zarr` |
-| `FiveTypecurveAnalysis` | `slice, start, end` | `{data:"<{normal_distances, exp_array, pro_array, spot_mean_mat, metabolism_array, pressure_array}>"}` |
+| `FiveTypecurveAnalysis` | `slice, start, end` | `{data:"<{normal_distances, exp_array, pro_array, spot_mean_mat, metabolism_array, pressure_array}>"}`; spots are those inside the 160-px rectangle between the two endpoints, ordered along the trajectory, as in the production backend |
 | `SpotDistinctAnalysis` | `taskId, sliceid, taridsjson` | `{data:"<{sigData,volcanoData,compareScatterData}>", deprodata:"<{code:0,data:{pointsAll:[]}}>"}` |
 | `GoAnalysis` | `taskId, slice, geneJson` | `{data:"<[{ID,Description,pvalue,p.adjust,geneID,Count,type,GeneRatio,BgRatio}]>"}`; `type` is BP/CC/MF |
 | `SurvivalAnalysis` | `taskId, tcga_cancer, geneJson` | `{status:"running", taskId}`; starts a background job. `tcga_cancer` may be omitted; the backend falls back to `config.json` (`--tcga-cancer`). |

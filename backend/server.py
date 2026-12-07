@@ -639,75 +639,160 @@ async def load_histobox(request):
     return await run_in_threadpool(_load_histobox_sync, p)
 
 
+def _trajectory_indices(xy, start, end, box_width=160.0):
+    """Spots inside the rectangle swept between two trajectory endpoints.
+
+    Port of ``get_points_in_rectangle`` in FiveTypecurveAnalysis.java: the
+    rectangle has the requested width and is bounded by the start/end points;
+    spots are ordered by their projection along the start-to-end vector.
+    """
+    n = xy.shape[0]
+    if not (0 <= start < n and 0 <= end < n) or start == end:
+        return []
+    p1 = xy[start]
+    p2 = xy[end]
+    vector = p2 - p1
+    length = float(np.linalg.norm(vector))
+    if length <= 0:
+        return []
+    unit = vector / length
+    normal = np.array([-unit[1], unit[0]], dtype=float)
+    relative = xy - p1
+    proj_u = relative @ unit
+    proj_n = relative @ normal
+    half = box_width / 2.0
+    eps = 1e-9
+    inside = ((proj_u >= -eps) & (proj_u <= length + eps)
+              & (np.abs(proj_n) <= half + eps))
+    indices = np.where(inside)[0]
+    indices = indices[np.argsort(proj_u[indices])]
+    return indices.tolist()
+
+
 def _five_type_curve_payload(sid, start, end):
     base = slice_dir(sid)
     gz = os.path.join(base, "gene_daixiepathway", "output_adata.zarr")
     if not os.path.isdir(gz):
         return {"data": json_text({})}
-    g = zarr.open_group(gz, mode="r")
-    X = np.asarray(g["X"][:], dtype=np.float32)
-    xy = np.asarray(g["obsm"]["spatial"][:], dtype=float)
-    genes = [str(x) for x in g["var"]["_index"][:]]
-    n = min(X.shape[0], xy.shape[0])
-    end = min(max(end, start + 1), n)
-    sl = slice(start, end)
+    try:
+        g = zarr.open_group(gz, mode="r")
+        X = np.asarray(g["X"][:], dtype=np.float32)
+        xy = np.asarray(g["obsm"]["spatial"][:], dtype=float)
+        genes = [str(x) for x in g["var"]["_index"][:]]
+    except Exception:
+        return {"data": json_text({})}
+    n = min(X.shape[0], xy.shape[0], len(genes))
+    indices = _trajectory_indices(xy[:n], start, end, 160.0)
+    if not indices:
+        return {"data": json_text({})}
+    idx = np.asarray(indices, dtype=int)
+    spots = [f"spot_{i}" for i in indices]
 
-    def dataset(features, values, default):
-        return {"features": features, "spots": [f"spot_{i}" for i in range(start, end)],
-                "default_selected": default, "values": values}
+    def dataset(features, values, default=None, spot_names=None):
+        return {
+            "features": features,
+            "spots": spot_names if spot_names is not None else spots,
+            "default_selected": (default if default is not None
+                                 else features[:min(5, len(features))]),
+            "values": values,
+        }
 
-    # genes: top-variance features, capped
-    var = X[:n].var(axis=0)
-    order = np.argsort(var)[::-1][:120]
-    exp_features = [genes[i] for i in order]
-    exp_vals = {genes[i]: X[sl, i].round(4).tolist() for i in order}
-    out = {"normal_distances": np.round(np.r_[0, np.cumsum(np.linalg.norm(np.diff(xy[sl], axis=0), axis=1))], 3).tolist(),
-           "exp_array": dataset(exp_features, exp_vals, exp_features[:3])}
+    # Distance from the first selected spot, as in the production backend
+    # (not cumulative path length).
+    distances = np.sqrt(np.sum((xy[idx] - xy[idx[0]]) ** 2, axis=1))
+    out = {"normal_distances": np.round(distances).astype(int).tolist()}
 
-    # proteins
+    # Genes: all predicted genes, matching the production frontend contract.
+    exp_vals = {genes[j]: X[idx, j].round(4).tolist() for j in range(len(genes))}
+    out["exp_array"] = dataset(genes, exp_vals)
+
+    # Proteins
     prot_csv = os.path.join(base, "MIF", "MIF_expression_dynamic_radius.csv")
+    out["pro_array"] = dataset([], {}, [])
     if os.path.isfile(prot_csv):
-        d = pd.read_csv(prot_csv, index_col=0).reindex(columns=[f"spot_{i}" for i in range(n)])
-        pv = d.to_numpy(np.float32)
-        feats = [str(x) for x in d.index]
-        out["pro_array"] = dataset(feats, {f: pv[i, sl].round(4).tolist() for i, f in enumerate(feats)}, feats[:3])
+        try:
+            d = pd.read_csv(prot_csv, index_col=0).reindex(
+                columns=[f"spot_{i}" for i in indices])
+            pv = d.to_numpy(np.float32)
+            feats = [str(x) for x in d.index]
+            out["pro_array"] = dataset(
+                feats, {f: pv[i].round(4).tolist() for i, f in enumerate(feats)})
+        except Exception:
+            pass
 
-    # cell indicators: mean of cells assigned to each spot
+    # Cell indicators: mean over cells inside a 112-px square around each spot.
     txt = os.path.join(base, "cell", sid + "_measurements.txt")
+    out["spot_mean_mat"] = dataset([], {}, [])
+    cell_metric_indices = (9, 27, 49, 11, 32, 29, 15, 45, 17)
     if os.path.isfile(txt):
-        df = pd.read_csv(txt, sep="\t", low_memory=False)
-        metrics = _measurement_metrics(df)
-        if metrics:
-            from scipy.spatial import KDTree
-            cc = df[["Centroid X (pixels)", "Centroid Y (pixels)"]].to_numpy(float)
-            _, idx = KDTree(xy[:n]).query(cc, k=1)
-            vals = np.zeros((n, len(metrics)), dtype=np.float32)
-            counts = np.bincount(idx, minlength=n).astype(np.float64)
-            for j, m in enumerate(metrics):
-                v = pd.to_numeric(df[m], errors="coerce").fillna(0).to_numpy(float)
-                sums = np.bincount(idx, weights=v, minlength=n)
-                vals[:, j] = sums / np.maximum(counts, 1)
-            out["spot_mean_mat"] = dataset(metrics, {m: vals[sl, j].round(4).tolist() for j, m in enumerate(metrics)}, metrics[:3])
+        try:
+            df = pd.read_csv(txt, sep="\t", low_memory=False)
+            metric_cols = [df.columns[i - 1] for i in cell_metric_indices]
+            metrics = [str(c) for c in metric_cols]
+            cell_x = pd.to_numeric(df.iloc[:, 6], errors="coerce").to_numpy(float)
+            cell_y = pd.to_numeric(df.iloc[:, 7], errors="coerce").to_numpy(float)
+            cell_stats = np.column_stack([
+                pd.to_numeric(df[c], errors="coerce").to_numpy(float)
+                for c in metric_cols
+            ])
+            half = 112.0 / 2.0
+            means = np.full((len(indices), len(metrics)), np.nan, dtype=float)
+            for row, spot_id in enumerate(indices):
+                cx, cy = xy[spot_id]
+                inside = ((cell_x >= cx - half) & (cell_x <= cx + half) &
+                          (cell_y >= cy - half) & (cell_y <= cy + half))
+                if inside.any():
+                    means[row] = np.nanmean(cell_stats[inside], axis=0)
+            values = {}
+            for j, metric in enumerate(metrics):
+                values[metric] = [None if not np.isfinite(v) else round(float(v), 4)
+                                  for v in means[:, j]]
+            out["spot_mean_mat"] = dataset(metrics, values)
+        except Exception:
+            pass
 
-    # metabolism pathways
+    # Metabolism pathways
     pz = os.path.join(base, "gene_daixiepathway", "output_adata_pwy.zarr")
+    out["metabolism_array"] = dataset([], {}, [])
     if os.path.isdir(pz):
-        pg = zarr.open_group(pz, mode="r")
-        P = np.asarray(pg["X"][:], dtype=np.float32)
-        pf = [str(x) for x in pg["var"]["_index"][:]]
-        if P.shape[0] >= end:
-            out["metabolism_array"] = dataset(pf, {f: P[sl, j].round(4).tolist() for j, f in enumerate(pf)}, pf[:3])
+        try:
+            pg = zarr.open_group(pz, mode="r")
+            P = np.asarray(pg["X"][:], dtype=np.float32)
+            pf = [str(x) for x in pg["var"]["_index"][:]]
+            if P.shape[0] >= n:
+                out["metabolism_array"] = dataset(
+                    pf, {f: P[idx, j].round(4).tolist() for j, f in enumerate(pf)})
+        except Exception:
+            pass
 
-    # mechanical pressure
+    # Mechanical pressure: the lixue zarr has its own obs index and spatial
+    # coordinates in the production backend, so map the endpoints there.
+    out["pressure_array"] = dataset([], {}, [])
     lz = os.path.join(base, "lixue", "lixue.zarr")
     if os.path.isdir(lz):
-        lg = zarr.open_group(lz, mode="r")
-        L = np.asarray(lg["X"][:], dtype=np.float32)
-        if L.shape[0] >= end:
-            lf = ["Average_pressure", "Gauss_pressure"][:L.shape[1]]
-            out["pressure_array"] = dataset(lf, {f: L[sl, j].round(4).tolist() for j, f in enumerate(lf)}, lf)
+        try:
+            lg = zarr.open_group(lz, mode="r")
+            L = np.asarray(lg["X"][:], dtype=np.float32)
+            lf = [str(x) for x in lg["var"]["_index"][:]]
+            lobs = [str(x) for x in lg["obs"]["_index"][:]]
+            lxy = np.asarray(lg["obsm"]["spatial"][:], dtype=float)
+            l_start = lobs.index(f"spot_{start}") if f"spot_{start}" in lobs else start
+            l_end = lobs.index(f"spot_{end}") if f"spot_{end}" in lobs else end
+            lidx = _trajectory_indices(lxy, l_start, l_end, 160.0)
+            if not lidx:
+                lidx = [lobs.index(s) for s in spots if s in lobs]
+            if len(lidx) == len(indices):
+                pressure_spots = [lobs[i] for i in lidx]
+                out["pressure_array"] = dataset(
+                    lf,
+                    {f: L[np.asarray(lidx), j].round(4).tolist()
+                     for j, f in enumerate(lf)},
+                    lf, pressure_spots)
+        except Exception:
+            pass
 
     return {"data": json_text(out)}
+
 
 
 async def five_type_curve(request):
