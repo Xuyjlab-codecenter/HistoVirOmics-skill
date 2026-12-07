@@ -84,6 +84,8 @@ Pass the answer as `--tcga-cancer`. If the user does not know or the cohort is n
 
 Optional metadata flags populate the local one-row metadata table and never include patient-level fields: `--primary-site`, `--disease-type`, `--preservation`, `--source`. The skill does not bundle clinical tables; the local server builds this one-row table from the run configuration.
 
+The tissue-crop stage auto-detects micrometres per pixel (mpp) from TIFF metadata. After the first `00_ingest`/`01_tissue` pass, read `HistoVirOmics/<slice>/tissue/crop.json`: if `mpp_source` starts with `default`, the slide had no usable metadata. In that case ask the user for the mpp and rerun with `--mpp <value>`; do not silently accept the 0.5 µm/px fallback for a quantitative run.
+
 ```bash
 bash "${CLAUDE_SKILL_DIR}/scripts/run_slide.sh" --slide SLIDE --tcga-cancer BRCA --out "$DATA/runs/one-slide" --data-dir "$DATA" --profile smoke --resume --json
 ```
