@@ -39,12 +39,19 @@ exact code printed by the dataset; `TCGA-BRCA`, `BRCA` and `brca` are accepted.
 
 ## Local cache / offline use
 
-The backend first looks for a local `survival/` tree, then downloads from
-HuggingFace into `~/.cache/histoviriomics/hf`. To reuse a local copy:
+The backend first looks for a local `survival/` tree, then reuses an existing
+HuggingFace cache without a network request, then downloads from HuggingFace
+into `~/.cache/histoviriomics/hf`. To reuse a local copy:
 
 ```bash
 export HISTOVIRIOMICS_SURVIVAL_ROOT=/path/to/survival
 ```
+
+If HuggingFace is blocked, download the three files with a proxy-enabled
+`curl` (or any downloader) into that tree before starting the server, or set
+`HTTPS_PROXY` / `ALL_PROXY` in the environment that runs `serve.sh`. A failure
+to reach HuggingFace is reported as “survival files are not available”, not as
+an empty chart.
 
 ## Interpretation boundary
 

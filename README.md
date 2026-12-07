@@ -14,6 +14,8 @@ Given one H&E slide (`.tif`/`.tiff`; `.svs` needs conversion to TIFF first), the
 
 The local interface includes ROI survival analysis. On a non-TCGA slide, the agent asks for the TCGA cohort code (e.g. BRCA) and the backend downloads the matching clinical/FPKM files from the public HuggingFace dataset `jiang-tao1/HMU-HVO-tcga-requirements` (see `skills/run/references/survival.md`).
 
+If HuggingFace is slow or blocked, pre-download the three files into a local tree (`survival/TCGA/<COHORT>_clin.txt`, `survival/gene_FPKM_exp/<COHORT>_exp.txt`, `survival/hgnc_to_ensembl.tsv`) and set `HISTOVIRIOMICS_SURVIVAL_ROOT` to that tree before `serve.sh`; the server also reuses an existing HuggingFace cache without a network request. Otherwise set `HTTPS_PROXY`/`ALL_PROXY` in the server environment if the network requires a proxy.
+
 ROI analyses in the same interface run locally without R: GO biological process, cellular component and molecular function over-representation use bundled Enrichr gene-set libraries; the nine QuPath cell metrics compare selected cells with the rest of the section by two-sided Wilcoxon rank-sum test; the protein–cell heatmap reports Spearman correlations with BH FDR.
 
 All tutorial videos used by the home, module and help pages are bundled under `frontend/data/static/Help_show/` and `frontend/data/static/Analysis_show/`; a normal clone or plugin install serves them locally, and no separate video download is required.

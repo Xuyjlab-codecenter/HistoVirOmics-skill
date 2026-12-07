@@ -1,7 +1,7 @@
 {
   "name": "histoviriomics",
   "displayName": "HistoVirOmics one-slide runner",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Run the HistoVirOmics pipeline on one H&E slide and launch the local linked analysis interface.",
   "author": {
     "name": "HistoVirOmics"

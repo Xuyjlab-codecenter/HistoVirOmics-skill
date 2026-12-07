@@ -70,6 +70,9 @@ PY
 fi
 
 LOG="$RUN/logs/serve.log"
+if [ -z "${HISTOVIRIOMICS_SURVIVAL_ROOT:-}" ] && [ -d "$DATA/survival" ]; then
+  export HISTOVIRIOMICS_SURVIVAL_ROOT="$DATA/survival"
+fi
 "$PY" "$ROOT/backend/server.py" --frontend "$ROOT/frontend" --root "$RUN/HistoVirOmics" \
   --meta-root "$RUN" --host "$HOST" --port "$PORT" >>"$LOG" 2>&1 &
 PID=$!

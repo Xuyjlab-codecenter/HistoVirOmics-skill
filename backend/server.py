@@ -724,6 +724,70 @@ async def five_type_curve(request):
     return JSONResponse(payload)
 
 
+def _pathway_compare(sid, ids, mask):
+    """Differential metabolic pathways for the DEMs scatter.
+
+    Mirrors SpotDistinctAnalysis.java: pathway means in the selected spots vs
+    the rest, log2 fold-change with a 1e-6 pseudo-count, two-sided Wilcoxon
+    test per pathway, BH adjustment and the up/down/ns grouping used by the
+    frontend.
+    """
+    pz = zarr_path(sid, "gene_daixiepathway", "output_adata_pwy.zarr")
+    try:
+        g = zarr.open_group(pz, mode="r")
+        X = np.asarray(g["X"][:], dtype=np.float64)
+        names = [str(x) for x in g["var"]["_index"][:]]
+    except Exception:
+        return []
+    if X.ndim != 2 or X.shape[1] != len(names) or X.shape[0] != len(mask):
+        return []
+    target = X[mask]
+    other = X[~mask]
+    if target.shape[0] == 0 or other.shape[0] == 0:
+        return []
+    target_mean = np.nanmean(target, axis=0)
+    other_mean = np.nanmean(other, axis=0)
+    pseudo = 1e-6
+    logfc = np.log2((target_mean + pseudo) / (other_mean + pseudo))
+    p_values = []
+    for j in range(X.shape[1]):
+        x = target[:, j]
+        y = other[:, j]
+        if not np.isfinite(x).all() or not np.isfinite(y).all():
+            p_values.append(1.0)
+            continue
+        if len(np.unique(np.concatenate([x, y]))) <= 1:
+            p_values.append(1.0)
+            continue
+        try:
+            p_values.append(float(mannwhitneyu(x, y, alternative="two-sided").pvalue))
+        except Exception:
+            p_values.append(1.0)
+    padj = np.asarray(_bh(p_values), dtype=float)
+    rows = []
+    for j, name in enumerate(names):
+        p = float(p_values[j])
+        q = float(padj[j])
+        if q < 0.05 and logfc[j] > 0.25:
+            group = "up"
+        elif q < 0.05 and logfc[j] < -0.25:
+            group = "down"
+        else:
+            group = "ns"
+        rows.append({
+            "gene": name,
+            "x": round(float(np.log2(other_mean[j] + 1.0)), 6),
+            "y": round(float(np.log2(target_mean[j] + 1.0)), 6),
+            "raw_x": round(float(other_mean[j]), 6),
+            "raw_y": round(float(target_mean[j]), 6),
+            "logFC": round(float(logfc[j]), 6),
+            "pvalue": p,
+            "padj": q,
+            "group": group,
+        })
+    return rows
+
+
 def _spot_distinct_payload(sid, ids):
     empty = {"data": json_text({"sigData": {}, "volcanoData": [], "compareScatterData": []}),
              "deprodata": json_text({"code": 0, "data": {"pointsAll": []}})}
@@ -759,7 +823,7 @@ def _spot_distinct_payload(sid, ids):
                for i, lf, qq, ss in zip(keep, logfc, q, sig)]
     sigdata = {"n_sig": int(sig.sum()), "n_up": int(((logfc > 0) & sig).sum()),
                "n_down": int(((logfc < 0) & sig).sum())}
-    scatter = [{"gene": v["_row"], "logFC": v["logFC"], "pvalue": v["pvalue"]} for v in volcano[:500]]
+    scatter = _pathway_compare(sid, ids, mask)
     return {"data": json_text({"sigData": sigdata, "volcanoData": volcano,
                                "compareScatterData": scatter}),
             "deprodata": json_text({"code": 0, "data": {"pointsAll": []}})}

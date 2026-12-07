@@ -2258,8 +2258,8 @@ function renderKmChart(res) {
     const cutValue = Number(res.data.cut_value);
 
     const coxData = res.data.cox || {};
-    const hrVal = Number(coxData.hr);
-    const coxPVal = Number(coxData.p_value);
+    const hrVal = coxData.hr == null ? NaN : Number(coxData.hr);
+    const coxPVal = coxData.p_value == null ? NaN : Number(coxData.p_value);
 
     const groupCounts = res.data.group_counts || {};
 

@@ -70,11 +70,25 @@ def _resolve(relpath: str) -> str | None:
         candidate = os.path.join(root, relpath)
         if os.path.isfile(candidate):
             return candidate
-    # Fall back to the public HuggingFace dataset.  hf_hub_download caches the
-    # file, so repeated ROI analyses do not re-download the cohort.
+    # Prefer an already-populated HuggingFace cache before touching the
+    # network.  This keeps survival working offline and avoids a HEAD request
+    # on every ROI when HuggingFace is slow or blocked.
     try:
         from huggingface_hub import hf_hub_download
 
+        try:
+            return hf_hub_download(
+                repo_id=HF_REPO,
+                repo_type="dataset",
+                revision=HF_REVISION,
+                filename=f"survival/{relpath}",
+                cache_dir=CACHE_DIR,
+                local_files_only=True,
+            )
+        except Exception:
+            pass
+        # Fall back to the public HuggingFace dataset.  hf_hub_download caches
+        # the file, so repeated ROI analyses do not re-download the cohort.
         return hf_hub_download(
             repo_id=HF_REPO,
             repo_type="dataset",
