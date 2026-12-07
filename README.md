@@ -16,6 +16,8 @@ The local interface includes ROI survival analysis. On a non-TCGA slide, the age
 
 ROI analyses in the same interface run locally without R: GO biological process, cellular component and molecular function over-representation use bundled Enrichr gene-set libraries; the nine QuPath cell metrics compare selected cells with the rest of the section by two-sided Wilcoxon rank-sum test; the protein–cell heatmap reports Spearman correlations with BH FDR.
 
+All tutorial videos used by the home, module and help pages are bundled under `frontend/data/static/Help_show/` and `frontend/data/static/Analysis_show/`; a normal clone or plugin install serves them locally, and no separate video download is required.
+
 Patient-level clinical data are not bundled in this repository or the skill. The local server exposes a one-row, patient-free metadata table built from the run's `--primary-site`, `--disease-type`, `--preservation`, `--source` and `--tcga-cancer` values; the clinical columns are blank by design. A production deployment may serve a fuller metadata table separately.
 
 Tier B stages (Loki annotation and real S2Omics/UNI clustering) are tracked

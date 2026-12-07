@@ -95,7 +95,11 @@ class CacheHeadersMiddleware:
         async def send_wrapper(message):
             if message["type"] == "http.response.start":
                 headers = MutableHeaders(scope=message)
-                if "cache-control" not in headers:
+                if int(message.get("status", 200)) >= 400:
+                    # Never let a transient 404/500 stick in a browser cache for
+                    # a week; a missing asset must be retried after it is fixed.
+                    headers["Cache-Control"] = "no-store"
+                elif "cache-control" not in headers:
                     headers["Cache-Control"] = policy
                 message["headers"] = headers.raw
             await send(message)
