@@ -647,3 +647,19 @@ function resizeAllCharts() {
 window.addEventListener("beforeunload", function () {
     TaskManager.cancelAll();
 });
+// Coupling / Stress distance submenu: activate the tab, then re-render only
+// when the selected distance (or resolution) changed.
+function activateDistanceTab(tabId, changed) {
+    const rootId = tabId === "dys-translation" ? "root4" : "root5";
+
+    // Reuse the existing elevator click handler to set active classes and
+    // initialize the Coupling enhancements.
+    $("#" + tabId).trigger("click");
+
+    if (typeof window.activateDistanceVitessRoot === "function") {
+        window.activateDistanceVitessRoot(rootId, changed);
+    }
+    if (window.__HV_BRIDGE__ && window.__HV_BRIDGE__.setActiveRoot) {
+        window.__HV_BRIDGE__.setActiveRoot(rootId);
+    }
+}

@@ -10,7 +10,7 @@ Given one H&E slide (`.tif`/`.tiff`; `.svs` needs conversion to TIFF first), the
 2. runs tissue cropping, STPath, ROSIE, QuPath segmentation, AUCell pathway scoring, H&E texture clustering, mechanical stress, gene–protein coupling, Moran's I, density contours, ROI weights, and zarr/thumbnail conversion;
 3. verifies every artifact;
 4. starts a local server that serves the HistoVirOmics frontend and the generated slice with HTTP Range support;
-5. prints the local URL and a verification report. The Coupling tab exposes the four thresholds, and the Stress tab exposes Euclidean/Wasserstein.
+5. prints the local URL and a verification report. The Coupling tab exposes a Euclidean/Wasserstein distance submenu and the four thresholds; the Stress tab exposes Euclidean/Wasserstein.
 
 The local interface includes ROI survival analysis. On a non-TCGA slide, the agent asks for the TCGA cohort code (e.g. BRCA) and the backend downloads the matching clinical/FPKM files from the public HuggingFace dataset `jiang-tao1/HMU-HVO-tcga-requirements` (see `skills/run/references/survival.md`).
 

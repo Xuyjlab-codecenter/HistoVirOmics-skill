@@ -97,6 +97,7 @@ const dys_wa_urls = [
 
 let dys_urls_used = 0; // Default 0->Resolution 1 (Euclidean)
 let dys_distance_used = 0; // 0 Euclidean, 1 Wasserstein
+let dysDistanceSelected = false;
 
 // The correspondence between button display order and dys_urls index
 const DYS_RES_CONFIG = [
@@ -107,9 +108,9 @@ const DYS_RES_CONFIG = [
   { index: 0, label: "1",   title: "Unfiltered default" }
 ];
 
-const DYS_DISTANCE_CONFIG = [
-  { index: 0, label: "E", title: "Euclidean distance" },
-  { index: 1, label: "W", title: "Wasserstein distance" }
+const DYS_DISTANCE_OPTIONS = [
+  { index: 0, label: "Euclidean distance" },
+  { index: 1, label: "Wasserstein distance" }
 ];
 
 function getDysUrl() {
@@ -174,12 +175,10 @@ if(1){
             // Replace the zarr path in config.sys and re render # root4
             applyDysUrlToConfigs();
 
-            if (typeof renderVitessce === "function") {
-                if(timestamp){
-                    renderVitessce("root4", config_dysh);
-                } else{
-                    renderVitessce("root4", config_dys);
-                }
+            if (typeof window.activateDistanceVitessRoot === "function") {
+                window.activateDistanceVitessRoot("root4", true);
+            } else if (typeof renderVitessce === "function") {
+                renderVitessce("root4", timestamp ? config_dysh : config_dys);
             }
         });
 
@@ -214,40 +213,7 @@ if(1){
         group.appendChild(createDysResolutionButton(item, anchorIcon));
     });
 
-    // Distance toggle: E = Euclidean, W = Wasserstein. The threshold buttons
-    // remain the same; the URL is selected by getDysUrl().
-    const distGroup = document.createElement("span");
-    distGroup.className = "dys-dist-btn-group";
-    DYS_DISTANCE_CONFIG.forEach((item) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = `dys-dist-btn${item.index === dys_distance_used ? " is-active" : ""}`;
-        btn.title = item.title;
-        btn.dataset.distIndex = String(item.index);
-        btn.textContent = item.label;
-        btn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const root4 = document.getElementById("root4");
-            if (!root4 || !root4.classList.contains("activate")) return;
-            dys_distance_used = Number(btn.dataset.distIndex);
-            // geneXprotein_wa has no unfiltered base store; default to 0.1.
-            if (dys_distance_used === 1 && dys_urls_used === 0) {
-                dys_urls_used = 1;
-            }
-            root4.querySelectorAll(".dys-dist-btn").forEach((el) => {
-                el.classList.toggle("is-active", Number(el.dataset.distIndex) === dys_distance_used);
-            });
-            root4.querySelectorAll(".dys-res-btn").forEach((el) => {
-                el.classList.toggle("is-active", Number(el.dataset.resIndex) === dys_urls_used);
-            });
-            applyDysUrlToConfigs();
-            if (typeof renderVitessce === "function") {
-                renderVitessce("root4", timestamp ? config_dysh : config_dys);
-            }
-        });
-        distGroup.appendChild(btn);
-    });
-    group.appendChild(distGroup);
+
 
     anchorIcon.insertAdjacentElement("afterend", group);
     }
@@ -422,6 +388,61 @@ if(1){
     }
 }
 // lixue end
+
+function switchDysDistance(targetIndex) {
+    const changed = targetIndex !== dys_distance_used || dys_urls_used !== 0;
+    dysDistanceSelected = true;
+    dys_distance_used = targetIndex;
+    // geneXprotein_wa has no unfiltered base store; use 0.1 for Wasserstein.
+    dys_urls_used = targetIndex === 1 ? 1 : 0;
+
+    document.querySelectorAll("#root4 .dys-res-btn").forEach((btn) => {
+        btn.classList.toggle("is-active", Number(btn.dataset.resIndex) === dys_urls_used);
+    });
+
+    applyDysUrlToConfigs();
+    syncDistanceMenuActiveState("dys-translation", dys_distance_used);
+    activateDistanceTab("dys-translation", changed);
+}
+
+function syncDistanceMenuActiveState(parentId, activeIndex) {
+    const parent = document.getElementById(parentId);
+    if (!parent) return;
+    parent.querySelectorAll(".lixue-distance-item").forEach((item) => {
+        item.classList.toggle("is-active", Number(item.dataset.distIndex) === activeIndex);
+    });
+}
+
+function initDysElevatorSubmenu() {
+    const parent = document.getElementById("dys-translation");
+    if (!parent) return;
+    if (parent.querySelector(".lixue-distance-menu")) {
+        syncDistanceMenuActiveState("dys-translation", dysDistanceSelected ? dys_distance_used : -1);
+        return;
+    }
+    const menu = document.createElement("div");
+    menu.className = "lixue-distance-menu";
+    DYS_DISTANCE_OPTIONS.forEach((opt) => {
+        const item = document.createElement("div");
+        item.className = "lixue-distance-item";
+        item.dataset.distIndex = String(opt.index);
+        item.textContent = opt.label;
+        item.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            switchDysDistance(opt.index);
+        });
+        menu.appendChild(item);
+    });
+    parent.appendChild(menu);
+    syncDistanceMenuActiveState("dys-translation", dysDistanceSelected ? dys_distance_used : -1);
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initDysElevatorSubmenu);
+} else {
+    initDysElevatorSubmenu();
+}
 
 let timestamp; //  timestamp of the slice clicked by the user is "timestamp"
 // permanent 3 

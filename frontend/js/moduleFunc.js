@@ -616,6 +616,20 @@ function ensureVitessceRoot(rootId) {
 }
 window.ensureVitessceRoot = ensureVitessceRoot;
 
+function activateDistanceVitessRoot(rootId, changed) {
+    if (!VITESS_CONFIGS[rootId]) return;
+    if (!VITESS_MOUNTED[rootId]) {
+        mountVitessRoot(rootId);
+        return;
+    }
+    if (changed && typeof renderVitessce === "function") {
+        // Force a fresh render with the updated zarr URL.
+        VITESS_MOUNTED[rootId] = false;
+        mountVitessRoot(rootId);
+    }
+}
+window.activateDistanceVitessRoot = activateDistanceVitessRoot;
+
 function rendervite(config, config1, config2, config_c, config_dys, config_lx) {
     VITESS_CONFIGS.root = config;
     VITESS_CONFIGS.root1 = config1;
