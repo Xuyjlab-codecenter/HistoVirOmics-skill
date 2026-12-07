@@ -111,7 +111,7 @@ def _read_clinical(cancer: str) -> pd.DataFrame | None:
     df["SID"] = df["SID"].astype(str)
     df["Survival"] = pd.to_numeric(df["Survival"], errors="coerce")
     df["Events"] = pd.to_numeric(df["Events"], errors="coerce")
-    return df.dropna(subset=["SID", "Survival", "Events"]).query("Events in [0, 1]")
+    return df.dropna(subset=["SID", "Survival", "Events"]).query("Events in [0, 1] and Survival >= 0")
 
 
 def _read_expression(cancer: str) -> pd.DataFrame | None:
@@ -193,6 +193,32 @@ def _logrank(groups: dict[str, tuple[np.ndarray, np.ndarray]]) -> float:
     return float(chi2.sf(chisq, df=len(names) - 1))
 
 
+def _concordance_index(times: np.ndarray, events: np.ndarray,
+                       risk: np.ndarray) -> float | None:
+    """Harrell's C-index for a continuous risk score."""
+    concordant = 0
+    comparable = 0
+    n = len(times)
+    for i in range(n):
+        for j in range(i + 1, n):
+            if times[i] == times[j]:
+                continue
+            if times[i] < times[j]:
+                earlier, later = i, j
+            else:
+                earlier, later = j, i
+            if events[earlier] != 1:
+                continue
+            comparable += 1
+            if risk[earlier] > risk[later]:
+                concordant += 1
+            elif risk[earlier] == risk[later]:
+                concordant += 0.5
+    if comparable == 0:
+        return None
+    return float(concordant / comparable)
+
+
 def run_survival(tcga_cancer: str | None, genes: list[str]) -> dict[str, Any]:
     cancer = cancer_code(tcga_cancer)
     if not cancer:
@@ -255,8 +281,9 @@ def run_survival(tcga_cancer: str | None, genes: list[str]) -> dict[str, Any]:
     # only a few highly expressed genes, so it cannot be split at the median.
     sub = expression.loc[ens_ids]
     values = sub.to_numpy(dtype=float)
-    means = np.nanmean(values, axis=0, keepdims=True)
-    stds = np.nanstd(values, axis=0, keepdims=True)
+    # z-score each gene across samples, then average genes within a sample.
+    means = np.nanmean(values, axis=1, keepdims=True)
+    stds = np.nanstd(values, axis=1, keepdims=True)
     stds[~np.isfinite(stds) | (stds == 0)] = 1.0
     z = (values - means) / stds
     score = np.nanmean(z, axis=0)
@@ -272,6 +299,32 @@ def run_survival(tcga_cancer: str | None, genes: list[str]) -> dict[str, Any]:
         return {"success": False, "can_plot": False,
                 "message": "Too few events for a survival curve.",
                 "warnings": warnings}
+
+    # Univariate Cox proportional-hazards model on the continuous score,
+    # matching the continuous covariate used by the production backend.
+    cox = {"coef": None, "hr": None, "p_value": None, "c_index": None}
+    try:
+        from statsmodels.duration.hazard_regression import PHReg
+
+        cox_fit = PHReg(
+            merged["Survival"].to_numpy(float),
+            merged[["AUC"]].to_numpy(float),
+            status=merged["Events"].to_numpy(int),
+            ties="efron",
+        ).fit(disp=False)
+        coef = float(cox_fit.params[0])
+        cox = {
+            "coef": coef,
+            "hr": float(math.exp(coef)),
+            "p_value": float(cox_fit.pvalues[0]),
+            "c_index": _concordance_index(
+                merged["Survival"].to_numpy(float),
+                merged["Events"].to_numpy(int),
+                merged["AUC"].to_numpy(float),
+            ),
+        }
+    except Exception:
+        pass
 
     cut = float(merged["AUC"].median())
     merged["RiskGroup"] = np.where(merged["AUC"] >= cut, "High", "Low")
@@ -309,7 +362,7 @@ def run_survival(tcga_cancer: str | None, genes: list[str]) -> dict[str, Any]:
             "events": int(merged["Events"].sum()),
             "group_counts": counts,
             "p_value": p_value,
-            "cox": {"coef": None, "hr": None, "p_value": None, "c_index": None},
+            "cox": cox,
             "survival": survival,
         },
     }
