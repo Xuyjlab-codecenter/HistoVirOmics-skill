@@ -154,7 +154,7 @@ bash "${CLAUDE_SKILL_DIR}/scripts/serve.sh" --run "$DATA/runs/one-slide" --data-
 bash "${CLAUDE_SKILL_DIR}/scripts/serve.sh" --status --data-dir "$DATA" --json
 ```
 
-`serve.sh` writes `$DATA/state/web.json` with `pid`, `host`, `port`, `url`, `health`. It binds `127.0.0.1` by default. Report the URL to the user. In the interface, the Coupling tab exposes a Euclidean/Wasserstein distance submenu and four thresholds (0.1/0.3/0.5/0.7); the Stress tab exposes Euclidean/Wasserstein. Confirm both distance selectors switch without a JavaScript error.
+`serve.sh` writes `$DATA/state/web.json` with `pid`, `host`, `port`, `url`, `health`. It binds `127.0.0.1` by default. Report the URL to the user. In the interface, the Coupling tab exposes a Euclidean/Wasserstein distance submenu and four thresholds (0.1/0.3/0.5/0.7); the Stress tab exposes Euclidean/Wasserstein. Confirm both distance selectors switch without a JavaScript error. ROI GO enrichment, the nine cell-metric boxplots, and the protein–cell correlation heatmap are computed locally by the compatibility server from the run artifacts; R is not required.
 
 Stop it when done unless the user wants it left open:
 
