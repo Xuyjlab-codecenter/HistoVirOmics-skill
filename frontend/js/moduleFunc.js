@@ -1332,7 +1332,8 @@ function SpotDistinctAnalysis(spotIds) {
                             url: "GoAnalysis.action",
                             type: "POST",
                             data: {
-                                taskId: taskId_Go, 
+                                taskId: taskId_Go,
+                                slice: slice,
                                 geneJson: JSON.stringify(upGene)
                             },
                             success: function (result) {

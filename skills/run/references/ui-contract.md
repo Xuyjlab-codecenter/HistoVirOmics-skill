@@ -62,13 +62,19 @@ The Coupling selector is rendered as threshold buttons in `geneXprotein`; the St
 | `LoadHistoBoxAnalysis` | `histo_type, threshold, slice_name` | `{data:"<{data:'<timestamp>'}>"}`; writes `three_histo_area_<timestamp>.zarr` |
 | `FiveTypecurveAnalysis` | `slice, start, end` | `{data:"<{normal_distances, exp_array, pro_array, spot_mean_mat, metabolism_array, pressure_array}>"}` |
 | `SpotDistinctAnalysis` | `taskId, sliceid, taridsjson` | `{data:"<{sigData,volcanoData,compareScatterData}>", deprodata:"<{code:0,data:{pointsAll:[]}}>"}` |
-| `GoAnalysis` | `taskId, geneJson` | `{data:"<[{ID,Description,pvalue,p.adjust,geneID,Count,type}]>"}` |
+| `GoAnalysis` | `taskId, slice, geneJson` | `{data:"<[{ID,Description,pvalue,p.adjust,geneID,Count,type,GeneRatio,BgRatio}]>"}`; `type` is BP/CC/MF |
 | `SurvivalAnalysis` | `taskId, tcga_cancer, geneJson` | `{status:"running", taskId}`; starts a background job. `tcga_cancer` may be omitted; the backend falls back to `config.json` (`--tcga-cancer`). |
 | `CheckSurvivalStatus` | `taskId` | `{status:"running"}` or `{status:"completed", data:{success, can_plot, message, data:{survival:[...], p_value, cut_method, cut_value, group_counts, ...}}}` |
-| `BoxplotAnalysis` | `taskId, sliceid, cellJson` | `{data:"<[9 objects {cellValues,otherValues,p_value}]>"}` |
-| `ProCellCorAnalysis` | `taskId, slice, spotRadius, spot` | `{data:"<{data:[{x,y,p_value,correlation,xName,yName,significant}]}>"}` |
+| `BoxplotAnalysis` | `taskId, sliceid, cellJson` | `{data:"<[9 objects {colIndex,colName,cellValues,otherValues,p_value,log2FC}]>"}` |
+| `ProCellCorAnalysis` | `taskId, slice, spotRadius, spot` | `{data:"<{xAxis,yAxis,data:[{x,y,p_value,correlation,xName,yName,significant}],correlationType,pAdjustMethod}>"}` |
 | `cancelTask` | `taskId` | any ack |
 | `downloadSlice` | `slice` | binary archive |
+
+The GO, boxplot and protein–cell actions are implemented in Python by the
+local compatibility server, so R/clusterProfiler is not required. GO uses the
+bundled Enrichr libraries in `skills/run/assets/go/`; the nine cell metrics and
+the protein–cell Spearman/BH analysis read the run's QuPath measurements and
+MIF tables directly.
 
 ## Survival data
 

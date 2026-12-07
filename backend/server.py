@@ -6,6 +6,7 @@ Run:
 """
 import argparse
 import csv
+import gzip
 import hashlib
 import io
 import json
@@ -26,7 +27,7 @@ import zarr
 from PIL import Image, ImageDraw
 from sklearn.cluster import KMeans
 from sklearn.preprocessing import StandardScaler
-from scipy.stats import kruskal
+from scipy.stats import hypergeom, kruskal, mannwhitneyu, spearmanr
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import MutableHeaders
@@ -735,8 +736,160 @@ async def spot_distinct(request):
     return JSONResponse(payload)
 
 
+_GO_LIB_FILES = (
+    ("BP", "GO_Biological_Process_2021.gmt.gz"),
+    ("CC", "GO_Cellular_Component_2021.gmt.gz"),
+    ("MF", "GO_Molecular_Function_2021.gmt.gz"),
+)
+_GO_LIB_CACHE = {}
+_PANEL_CACHE = {}
+
+
+def _go_asset_dir():
+    """Locate the bundled Enrichr GO GMT libraries."""
+    override = os.environ.get("HISTOVIRIOMICS_GO_GMT_DIR")
+    if override and os.path.isdir(override):
+        return override
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(root, "skills", "run", "assets", "go")
+
+
+def _load_go_library(filename):
+    path = os.path.join(_go_asset_dir(), filename)
+    if not os.path.isfile(path):
+        return {}
+    try:
+        stamp = os.path.getmtime(path)
+    except OSError:
+        return {}
+    cached = _GO_LIB_CACHE.get(path)
+    if cached and cached[0] == stamp:
+        return cached[1]
+    gene_sets = {}
+    opener = gzip.open if path.endswith(".gz") else open
+    try:
+        with opener(path, "rt", encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                parts = line.rstrip("\n").split("\t")
+                if len(parts) < 3:
+                    continue
+                genes = {g.strip() for g in parts[2:] if g.strip()}
+                if genes:
+                    gene_sets[parts[0].strip()] = genes
+    except Exception:
+        return {}
+    _GO_LIB_CACHE[path] = (stamp, gene_sets)
+    return gene_sets
+
+
+def _panel_genes(sid):
+    """Return the predicted gene vocabulary used as the GO background."""
+    cached = _PANEL_CACHE.get(sid)
+    if cached:
+        return cached
+    genes = []
+    try:
+        g = zarr.open_group(zarr_path(sid, "gene_daixiepathway", "output_adata.zarr"),
+                            mode="r")
+        genes = [str(x) for x in g["var"]["_index"][:]]
+    except Exception:
+        genes = []
+    _PANEL_CACHE[sid] = genes
+    return genes
+
+
+def _go_analysis_payload(sid, query):
+    """GO over-representation for the ROI up-genes (BP/CC/MF).
+
+    Mirrors the production enrichGO call: BH adjustment within each ontology,
+    p < 0.05 and q < 0.2, gene-set size 10-500, top 10 terms per ontology.
+    """
+    panel = _panel_genes(sid)
+    if not panel:
+        return []
+    panel_set = set(panel)
+    upper = {g.upper(): g for g in panel}
+    mapped = set()
+    for gene in query or []:
+        gene = str(gene).strip()
+        if not gene:
+            continue
+        if gene in panel_set:
+            mapped.add(gene)
+        elif gene.upper() in upper:
+            mapped.add(upper[gene.upper()])
+    if not mapped:
+        return []
+
+    n_query = len(mapped)
+    n_background = len(panel_set)
+    result = []
+    for ontology, filename in _GO_LIB_FILES:
+        library = _load_go_library(filename)
+        if not library:
+            continue
+        rows = []
+        for term, genes in library.items():
+            overlap_set = genes & panel_set
+            n_term = len(overlap_set)
+            if n_term < 10 or n_term > 500:
+                continue
+            hits = overlap_set & mapped
+            n_hits = len(hits)
+            if n_hits < 2:
+                continue
+            p_value = float(hypergeom.sf(n_hits - 1, n_background, n_term, n_query))
+            if not np.isfinite(p_value):
+                p_value = 1.0
+            rows.append((term, n_hits, p_value, hits))
+        if not rows:
+            continue
+        q_values = _bh([row[2] for row in rows])
+        terms = []
+        for (term, n_hits, p_value, hits), q_value in zip(rows, q_values):
+            if p_value >= 0.05 or q_value >= 0.2:
+                continue
+            go_id = re.search(r"GO:\d+", term)
+            terms.append({
+                "ID": go_id.group(0) if go_id else "",
+                "Description": re.sub(r"\s*\(GO:\d+\)\s*$", "", term).strip(),
+                "pvalue": p_value,
+                "p.adjust": float(q_value),
+                "geneID": "/".join(sorted(hits)),
+                "Count": int(n_hits),
+                "type": ontology,
+                "GeneRatio": f"{n_hits}/{n_query}",
+                "BgRatio": f"{n_term}/{n_background}",
+            })
+        terms.sort(key=lambda x: x["p.adjust"])
+        result.extend(terms[:10])
+    result.sort(key=lambda x: x["p.adjust"])
+    return result
+
+
+def _active_slice_id():
+    sid = str(_run_config().get("slice") or "").strip()
+    if sid:
+        return sid
+    try:
+        names = _slice_ids()
+        return names[0] if names else ""
+    except Exception:
+        return ""
+
+
 async def go_analysis(request):
-    return JSONResponse({"data": "[]"})
+    p = await params(request)
+    try:
+        genes = json.loads(p.get("geneJson") or "[]")
+    except Exception:
+        genes = []
+    if not isinstance(genes, list):
+        genes = []
+    sid = (p.get("slice") or p.get("sliceid") or "").strip() or _active_slice_id()
+    payload = await run_in_threadpool(_go_analysis_payload, sid, genes)
+    return JSONResponse({"data": json_text(payload)})
+
 
 
 _SAMPLE_METADATA_COLUMNS = [
@@ -834,12 +987,234 @@ async def check_survival(request):
     return JSONResponse(task)
 
 
+_BOXPLOT_METRIC_COLS = (9, 27, 49, 11, 32, 29, 15, 45, 17)
+_PROCEL_METRIC_COLS = (9, 27, 49, 11, 32, 29, 15, 45, 17)
+
+
+def _measurements_frame(sid):
+    """Load the QuPath measurement table for a slice."""
+    txt = os.path.join(slice_dir(sid), "cell", sid + "_measurements.txt")
+    if not os.path.isfile(txt):
+        return None
+    try:
+        return pd.read_csv(txt, sep="\t", low_memory=False)
+    except Exception:
+        return None
+
+
+def _boxplot_payload(sid, cell_ids):
+    """Wilcoxon comparison of selected-cell metrics against the rest.
+
+    Mirrors BoxplotAnalysis.java: nine QuPath metrics, selected cells vs the
+    remaining cells, two-sided Wilcoxon rank-sum test and log2 fold-change of
+    the means.  The frontend expects a JSON string in ``data``.
+    """
+    df = _measurements_frame(sid)
+    if df is None or df.shape[1] < 49:
+        return {"data": "[]"}
+    id_col = df.columns[2]
+    selected = {str(v) for v in cell_ids if str(v)}
+    if not selected:
+        return {"data": "[]"}
+    is_selected = df[id_col].astype(str).isin(selected).to_numpy()
+    if not is_selected.any():
+        return {"data": "[]"}
+
+    out = []
+    for r_index in _BOXPLOT_METRIC_COLS:
+        col_name = df.columns[r_index - 1]
+        values = pd.to_numeric(df[col_name], errors="coerce")
+        finite = values.notna().to_numpy()
+        cell_mask = is_selected & finite
+        other_mask = (~is_selected) & finite
+        cell_values = values[cell_mask]
+        other_values = values[other_mask]
+        cell_dict = {str(k): float(v) for k, v in
+                     zip(df[id_col][cell_mask], cell_values)}
+        other_dict = {str(k): float(v) for k, v in
+                      zip(df[id_col][other_mask], other_values)}
+        p_value = None
+        log2fc = None
+        if len(cell_values) and len(other_values):
+            try:
+                p_value = float(mannwhitneyu(cell_values, other_values,
+                                             alternative="two-sided").pvalue)
+            except Exception:
+                p_value = None
+            mean_cell = float(np.mean(cell_values))
+            mean_other = float(np.mean(other_values))
+            if mean_cell > 0 and mean_other > 0:
+                log2fc = float(np.log2(mean_cell / mean_other))
+        out.append({
+            "colIndex": r_index,
+            "colName": col_name,
+            "cellValues": cell_dict,
+            "otherValues": other_dict,
+            "p_value": p_value,
+            "log2FC": log2fc,
+        })
+    return {"data": json_text(out)}
+
+
 async def boxplot_analysis(request):
-    return JSONResponse({"data": "[]"})
+    p = await params(request)
+    sid = (p.get("sliceid") or p.get("slice") or "").strip()
+    try:
+        cell_ids = json.loads(p.get("cellJson") or "[]")
+    except Exception:
+        cell_ids = []
+    if not safe_slice(sid) or not isinstance(cell_ids, list):
+        return JSONResponse({"data": "[]"})
+    key = ("roi_box", sid, hashlib.md5(
+        "\x1f".join(sorted(str(x) for x in cell_ids)).encode("utf-8")).hexdigest())
+    if key in CACHE:
+        return JSONResponse(CACHE[key])
+    payload = await run_in_threadpool(_boxplot_payload, sid, cell_ids)
+    if payload.get("data") != "[]":
+        CACHE[key] = payload
+    return JSONResponse(payload)
+
+
+def _procellcor_payload(sid, spot_radius, spot_ids):
+    """Protein-by-cell-metric Spearman heatmap for the selected ROI.
+
+    Mirrors ProCellCorAnalysis.java: each selected spot covers a square of
+    ``spotRadius`` pixels; a cell is assigned to the first spot that covers it.
+    Protein values are rounded to two decimals before Spearman correlation and
+    BH adjustment, as in the production R code.
+    """
+    empty = {"data": json_text({"xAxis": [], "yAxis": [], "data": [],
+                                "correlationType": "spearman",
+                                "pAdjustMethod": "fdr"})}
+    if not safe_slice(sid):
+        return empty
+    base = slice_dir(sid)
+    mif_path = os.path.join(base, "MIF", "MIF_expression_dynamic_radius.csv")
+    cell_path = os.path.join(base, "cell", sid + "_measurements.txt")
+    spatial_path = os.path.join(base, "gene_daixiepathway",
+                                "output_adata.zarr", "obsm", "spatial")
+    if not (os.path.isfile(mif_path) and os.path.isfile(cell_path)
+            and os.path.exists(spatial_path)):
+        return empty
+    try:
+        mif = pd.read_csv(mif_path, index_col=0)
+        cells = pd.read_csv(cell_path, sep="\t", low_memory=False)
+        spatial = np.asarray(zarr.open(spatial_path, mode="r")[:], dtype=float)
+    except Exception:
+        return empty
+    if cells.shape[1] < 49 or mif.shape[0] == 0:
+        return empty
+
+    ids = []
+    try:
+        for value in spot_ids:
+            value = int(float(value))
+            if value not in ids and 0 <= value < spatial.shape[0]:
+                ids.append(value)
+    except Exception:
+        pass
+    ids = [i for i in ids if f"spot_{i}" in mif.columns]
+    if not ids:
+        return empty
+
+    cell_ids = cells.iloc[:, 2].astype(str).to_numpy()
+    cell_x = pd.to_numeric(cells.iloc[:, 6], errors="coerce").to_numpy(dtype=float)
+    cell_y = pd.to_numeric(cells.iloc[:, 7], errors="coerce").to_numpy(dtype=float)
+    metric_names = [str(cells.columns[i - 1]) for i in _PROCEL_METRIC_COLS]
+    metric_values = np.column_stack([
+        pd.to_numeric(cells.iloc[:, i - 1], errors="coerce").to_numpy(dtype=float)
+        for i in _PROCEL_METRIC_COLS
+    ])
+
+    radius = float(spot_radius)
+    protein_vectors = []
+    stat_vectors = []
+    seen = set()
+    for spot_id in ids:
+        x, y = spatial[spot_id, 0], spatial[spot_id, 1]
+        in_box = np.where((cell_x >= x - radius) & (cell_x <= x + radius) &
+                          (cell_y >= y - radius) & (cell_y <= y + radius))[0]
+        if in_box.size == 0:
+            continue
+        vector = pd.to_numeric(mif[f"spot_{spot_id}"], errors="coerce").to_numpy(dtype=float)
+        vector = np.round(vector, 2)
+        for idx in in_box:
+            name = cell_ids[idx]
+            if name in seen:
+                continue
+            seen.add(name)
+            protein_vectors.append(vector)
+            stat_vectors.append(metric_values[idx])
+    if not protein_vectors:
+        return empty
+
+    protein_matrix = np.vstack(protein_vectors).T
+    stat_matrix = np.vstack(stat_vectors)
+    proteins = [str(x) for x in mif.index]
+    n_prot = protein_matrix.shape[0]
+    n_metrics = stat_matrix.shape[1]
+
+    correlations = np.zeros((n_prot, n_metrics), dtype=float)
+    p_values = np.ones((n_prot, n_metrics), dtype=float)
+    for i in range(n_prot):
+        x = protein_matrix[i]
+        if not np.isfinite(x).all() or np.nanstd(x) == 0:
+            continue
+        for j in range(n_metrics):
+            y = stat_matrix[:, j]
+            if not np.isfinite(y).all() or np.nanstd(y) == 0:
+                continue
+            try:
+                rho, pv = spearmanr(x, y)
+            except Exception:
+                continue
+            if np.isfinite(rho):
+                correlations[i, j] = float(rho)
+            if np.isfinite(pv):
+                p_values[i, j] = float(pv)
+    adjusted = np.asarray(_bh(p_values.ravel().tolist()), dtype=float).reshape(
+        p_values.shape)
+
+    items = []
+    for j, stat_name in enumerate(metric_names):
+        for i, protein in enumerate(proteins):
+            q = float(adjusted[i, j])
+            items.append({
+                "x": j,
+                "y": i,
+                "xName": stat_name,
+                "yName": protein,
+                "correlation": round(float(correlations[i, j]), 6),
+                "p_value": q,
+                "significant": bool(q < 0.05),
+            })
+    return {"data": json_text({
+        "xAxis": metric_names,
+        "yAxis": proteins,
+        "data": items,
+        "correlationType": "spearman",
+        "pAdjustMethod": "fdr",
+    })}
 
 
 async def procellcor_analysis(request):
-    return JSONResponse({"data": json_text({"data": []})})
+    p = await params(request)
+    sid = (p.get("slice") or p.get("sliceid") or "").strip()
+    try:
+        radius = float(p.get("spotRadius") or 0)
+        spot_ids = json.loads(p.get("spot") or "[]")
+    except Exception:
+        radius, spot_ids = 0.0, []
+    if not safe_slice(sid) or radius <= 0 or not isinstance(spot_ids, list):
+        return JSONResponse({"data": "[]"})
+    key = ("roi_procell", sid, round(radius, 3),
+           hashlib.md5(json_text(spot_ids).encode("utf-8")).hexdigest())
+    if key in CACHE:
+        return JSONResponse(CACHE[key])
+    payload = await run_in_threadpool(_procellcor_payload, sid, radius, spot_ids)
+    CACHE[key] = payload
+    return JSONResponse(payload)
+
 
 
 async def cancel_task(request):

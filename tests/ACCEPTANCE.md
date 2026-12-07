@@ -91,6 +91,7 @@ reason, never as PASS without evidence.
 | E7 | Clean shutdown | `serve.sh --stop` closes the port and reaps the pid | `stop.json` |
 | E8 | Threshold/distance selectors | The Coupling tab exposes four thresholds × Euclidean/Wasserstein (8 views) and the Stress tab exposes Euclidean/Wasserstein; each selector switches without a JS error | `selectors.json`, `selectors.png` |
 | E9 | ROI survival | a run with `--tcga-cancer BRCA` returns a completed survival payload with `n > 0` and at least one KM row | `survival.json` |
+| E10 | ROI enrichment and cell metrics | `GoAnalysis.action` returns at least one BP/CC/MF term with `Description` and `p.adjust`; `BoxplotAnalysis.action` returns 9 metric objects with `cellValues`/`otherValues`; `ProCellCorAnalysis.action` returns `xAxis` of 9 metrics, `yAxis` of the protein panel, and non-empty correlation rows; no JavaScript error | `roi_actions.json`, `roi_actions.png` |
 
 ### F. Failure modes
 

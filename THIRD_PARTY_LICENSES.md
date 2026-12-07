@@ -9,6 +9,7 @@ the following components; their licenses remain in force.
 | ROSIE | https://gitlab.com/enable-medicine-public/rosie | CC BY-NC 4.0 (non-commercial); `pipeline/vendor/rosie_evaluate_bucpu.py` is a memory-mapped derivative |
 | QuPath 0.7.0 | https://github.com/qupath/qupath | GPL-3.0; portable bundle includes a JRE |
 | CMAP/LINCS compound annotations (`frontend/data/compoundinfo_beta.txt`) | CLUE Connectivity Map / LINCS | research-use terms; see https://clue.io/terms — verify redistribution before public release |
+| Enrichr GO gene-set libraries (`skills/run/assets/go/*.gmt.gz`) | Ma'ayan Lab, https://maayanlab.cloud/Enrichr/ | Enrichr library terms (GO annotations: CC BY 4.0); bundled for local over-representation analysis |
 | GigaPath weights | https://huggingface.co/prov-gigapath/prov-gigapath | terms acceptance required |
 | ROSIE weights | https://huggingface.co/ericwu09/ROSIE | gated, CC BY-NC 4.0 |
 | STPath weights | https://huggingface.co/tlhuang/STPath | see model card |
