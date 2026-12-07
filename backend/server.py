@@ -160,14 +160,50 @@ async def module_page(request):
     return FileResponse(os.path.join(ARGS.frontend, "module.html"))
 
 
+_REQUIRED_FRONTEND_VIDEOS = (
+    "data/static/Analysis_show/ROI_AnalysisShow.mp4",
+    "data/static/Analysis_show/Trajectory_AnalysisShow.mp4",
+    "data/static/Help_show/tools.mp4",
+    "data/static/Help_show/Numericlayer.mp4",
+    "data/static/Help_show/Viewlayer.mp4",
+    "data/static/Help_show/MIF.mp4",
+)
+
+
+def _plugin_version():
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    try:
+        with open(os.path.join(root, ".claude-plugin", "plugin.json"),
+                  "r", encoding="utf-8") as fh:
+            return str(json.load(fh).get("version") or "unknown")
+    except Exception:
+        return "unknown"
+
+
+def _missing_frontend_videos():
+    return [rel for rel in _REQUIRED_FRONTEND_VIDEOS
+            if not os.path.isfile(os.path.join(ARGS.frontend, rel))]
+
+
 async def health(request):
-    ready = os.path.isdir(ARGS.root) and os.path.isdir(ARGS.frontend)
-    return JSONResponse({"ok": True, "ready": ready, "version": "0.1.0", "root": ARGS.root})
+    missing_videos = _missing_frontend_videos()
+    ready = (os.path.isdir(ARGS.root) and os.path.isdir(ARGS.frontend)
+             and not missing_videos)
+    return JSONResponse({"ok": True, "ready": ready,
+                         "version": _plugin_version(),
+                         "videos": {"ok": not missing_videos,
+                                    "missing": missing_videos},
+                         "root": ARGS.root})
 
 
 async def ready(request):
-    ok = os.path.isdir(ARGS.root) and os.path.isdir(ARGS.frontend)
-    return JSONResponse({"ok": ok, "ready": ok}, status_code=200 if ok else 503)
+    missing_videos = _missing_frontend_videos()
+    ok = (os.path.isdir(ARGS.root) and os.path.isdir(ARGS.frontend)
+          and not missing_videos)
+    return JSONResponse({"ok": ok, "ready": ok,
+                         "videos": {"ok": not missing_videos,
+                                    "missing": missing_videos}},
+                        status_code=200 if ok else 503)
 
 
 async def config(request):
