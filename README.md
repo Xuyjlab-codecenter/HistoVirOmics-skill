@@ -14,6 +14,8 @@ Given one H&E slide (`.tif`/`.tiff`; `.svs` needs conversion to TIFF first), the
 
 The local interface includes ROI survival analysis. On a non-TCGA slide, the agent asks for the TCGA cohort code (e.g. BRCA) and the backend downloads the matching clinical/FPKM files from the public HuggingFace dataset `jiang-tao1/HMU-HVO-tcga-requirements` (see `skills/run/references/survival.md`).
 
+Patient-level clinical data are not bundled in this repository or the skill. The local server exposes a one-row, patient-free metadata table built from the run's `--primary-site`, `--disease-type`, `--preservation`, `--source` and `--tcga-cancer` values; the clinical columns are blank by design. A production deployment may serve a fuller metadata table separately.
+
 Tier B stages (Loki annotation and real S2Omics/UNI clustering) are tracked
 separately in `tests/ACCEPTANCE.md` and are not claimed as complete by the
 Tier A acceptance run. The coupling module exposes four thresholds (`0.1`, `0.3`, `0.5`, `0.7`) ×

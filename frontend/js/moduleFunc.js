@@ -729,12 +729,13 @@ function loadHistoBox() {
 
 // loading HE slices info
 let TCGA_cancer;
-d3.csv('data/filtered_data_cleaned.csv').then(function (data) {
-    const firstColumnName = Object.keys(data[0])[0];
+d3.csv('data/sample_metadata.csv').then(function (data) {
+    const rows = data || [];
+    const firstColumnName = rows.length ? Object.keys(rows[0])[0] : null;
 
-    const targetRow = data.filter(function (row) {
+    const targetRow = firstColumnName ? rows.filter(function (row) {
         return row[firstColumnName] === slice;
-    });
+    }) : [];
 
     // console.log(targetRow[0]);
     // Local single-slide runs have no TCGA metadata row; fall back to the slice id.

@@ -82,6 +82,8 @@ The ROI survival module needs a TCGA cohort. Before running, ask the user:
 
 Pass the answer as `--tcga-cancer`. If the user does not know or the cohort is not in `references/survival.md`, run without it and tell them ROI survival will be unavailable; do not guess.
 
+Optional metadata flags populate the local one-row metadata table and never include patient-level fields: `--primary-site`, `--disease-type`, `--preservation`, `--source`. The skill does not bundle clinical tables; the local server builds this one-row table from the run configuration.
+
 ```bash
 bash "${CLAUDE_SKILL_DIR}/scripts/run_slide.sh" --slide SLIDE --tcga-cancer BRCA --out "$DATA/runs/one-slide" --data-dir "$DATA" --profile smoke --resume --json
 ```

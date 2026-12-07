@@ -1,5 +1,5 @@
 const $container = $("#download-content");
-const csvPath = "data/filtered_data_cleaned.csv";
+const csvPath = "data/sample_metadata.csv";
 
 const FIXED_COLUMNS = [
     "Slice Name",

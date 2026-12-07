@@ -1,0 +1,1 @@
+sample_name,cases.primary_site,age_at_diagnosis,demographic.gender,demographic.vital_status,diagnoses.ajcc_clinical_stage,diagnoses.metastasis_at_diagnosis,pathology_details.lymphatic_invasion_present,cases.disease_type,preservation_method,Source,survival

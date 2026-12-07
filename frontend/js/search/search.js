@@ -16,7 +16,14 @@ $("#searchInput").on("input", function () {
 
     applyFilters();
 });
-d3.csv("data/filtered_data_cleaned.csv").then(data => {
+d3.csv("data/sample_metadata.csv").then(data => {
+    if (!data || data.length === 0) {
+        allData = [];
+        headers = [];
+        renderFilterPanel();
+        applyFilters();
+        return;
+    }
     allData = data;
     headers = Object.keys(data[0]);
 

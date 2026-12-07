@@ -5,6 +5,7 @@ Run:
   python server.py --frontend ../frontend --root /data2/chenzhe/slices --port 8060
 """
 import argparse
+import csv
 import hashlib
 import io
 import json
@@ -738,6 +739,61 @@ async def go_analysis(request):
     return JSONResponse({"data": "[]"})
 
 
+_SAMPLE_METADATA_COLUMNS = [
+    "sample_name", "cases.primary_site", "age_at_diagnosis", "demographic.gender",
+    "demographic.vital_status", "diagnoses.ajcc_clinical_stage",
+    "diagnoses.metastasis_at_diagnosis",
+    "pathology_details.lymphatic_invasion_present", "cases.disease_type",
+    "preservation_method", "Source", "survival",
+]
+
+
+def _run_config():
+    """Return the run config written by run_slide.sh, if present."""
+    for name in ("config.json", "slice_meta.json"):
+        path = os.path.join(ARGS.meta_root, name)
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            if isinstance(data, dict):
+                return data
+        except Exception:
+            continue
+    return {}
+
+
+def sample_metadata_csv(request):
+    """One-row, patient-free metadata table for the local single-slide UI.
+
+    Only fields supplied by the user/run are populated; clinical columns are
+    intentionally blank.  A production deployment may serve a fuller table
+    separately, but the skill never ships patient-level data.
+    """
+    cfg = _run_config()
+    sid = str(cfg.get("slice") or "").strip()
+    if not sid:
+        try:
+            names = _slice_ids()
+            sid = names[0] if names else ""
+        except Exception:
+            sid = ""
+    row = {
+        "sample_name": sid,
+        "cases.primary_site": cfg.get("primary_site") or cfg.get("organ") or "",
+        "cases.disease_type": cfg.get("disease_type") or "",
+        "preservation_method": cfg.get("preservation") or "",
+        "Source": cfg.get("source") or "user",
+        "survival": cfg.get("tcga_cancer") or "",
+    }
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(_SAMPLE_METADATA_COLUMNS)
+    writer.writerow([row.get(k, "") for k in _SAMPLE_METADATA_COLUMNS])
+    return Response(buf.getvalue(), media_type="text/csv")
+
+
 def _configured_tcga_cancer():
     """Read the cohort code written by run_slide.sh (or slice_meta.json)."""
     for name in ("config.json", "slice_meta.json"):
@@ -840,6 +896,7 @@ def app_factory():
         Route("/api/config", config),
         Route("/api/slices", api_slices),
         Route("/api/protein_thumbnail", api_protein_thumbnail),
+        Route("/data/sample_metadata.csv", sample_metadata_csv),
         Route("/module", module_page),
         Route("/", homepage),
         Route("/GetSpotsinfo.action", get_spotsinfo, methods=["POST"]),
