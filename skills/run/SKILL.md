@@ -7,7 +7,7 @@ allowed-tools: "Bash(${CLAUDE_SKILL_DIR}/scripts/bootstrap.sh *) Bash(${CLAUDE_S
 license: MIT
 compatibility: Linux x86_64 (tested), macOS arm64 best-effort (the automatic QuPath bundle is Linux-only). Python 3.10+ is required; bootstrap --install-python installs a user-space Python 3.10 via uv if the host has none. Native full install also needs git, curl/wget, and tar. Java/Node/R are not required for the Tier A path (QuPath bundles its JRE; AUCell has a Python implementation). GPU strongly recommended for STPath/ROSIE; CPU fallback is slow. About 40 GB free disk for the smoke profile, 90 GB for full.
 metadata:
-  version: "0.1.4"
+  version: "0.1.5"
   repository: "https://github.com/Xuyjlab-codecenter/HistoVirOmics-skill"
 ---
 
