@@ -4,7 +4,7 @@
   "version": "0.1.6",
   "description": "Run the HistoVirOmics pipeline on one H&E slide and launch the local linked analysis interface.",
   "author": {
-    "name": "HistoVirOmics"
+    "name": "HistoVirOmics and chenzhe-tj"
   },
   "homepage": "https://github.com/Xuyjlab-codecenter/HistoVirOmics-skill",
   "repository": "https://github.com/Xuyjlab-codecenter/HistoVirOmics-skill",
