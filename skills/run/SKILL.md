@@ -5,9 +5,9 @@ when_to_use: Trigger phrases include "run HistoVirOmics on this slide", "build a
 argument-hint: "<slide.tif|slide.tiff> [--tcga-cancer BRCA] [--real-data real_data.json] [--out DIR] [--profile smoke|full] [--resume]"
 allowed-tools: "Bash(${CLAUDE_SKILL_DIR}/scripts/bootstrap.sh *) Bash(${CLAUDE_SKILL_DIR}/scripts/install_python.sh *) Bash(${CLAUDE_SKILL_DIR}/scripts/fetch_sources.sh *) Bash(${CLAUDE_SKILL_DIR}/scripts/fetch_qupath.sh *) Bash(${CLAUDE_SKILL_DIR}/scripts/run_slide.sh *) Bash(${CLAUDE_SKILL_DIR}/scripts/verify.sh *) Bash(${CLAUDE_SKILL_DIR}/scripts/serve.sh *) Read"
 license: MIT
-compatibility: Linux x86_64 (tested), macOS arm64 best-effort (the automatic QuPath bundle is Linux-only). Python 3.10+ is required; bootstrap --install-python installs a user-space Python 3.10 via uv if the host has none. Native full install also needs git, curl/wget, and tar. Java/Node/R are not required for the Tier A path (QuPath bundles its JRE; AUCell has a Python implementation). GPU strongly recommended for STPath/ROSIE; CPU fallback is slow. About 40 GB free disk for the smoke profile, 90 GB for full.
+compatibility: Linux x86_64 (tested), macOS arm64 best-effort, Windows 10/11 native (the agent may adapt the host/orchestration layer; see "Host adaptation") or via WSL2. The automatic QuPath bundle is Linux-only; native Windows uses the official Windows package. Python 3.10+ is required; bootstrap --install-python installs a user-space Python 3.10 via uv if the host has none. Native full install also needs git, curl/wget, and tar. Java/Node/R are not required for the Tier A path (QuPath bundles its JRE; AUCell has a Python implementation). GPU strongly recommended for STPath/ROSIE; CPU fallback is slow. About 40 GB free disk for the smoke profile, 90 GB for full.
 metadata:
-  version: "0.1.5"
+  version: "0.1.6"
   repository: "https://github.com/Xuyjlab-codecenter/HistoVirOmics-skill"
 ---
 
@@ -19,15 +19,15 @@ The first argument is the input slide (`.tif`, `.tiff`). `.svs` is Tier B; conve
 
 ## Rules that always apply
 
-1. Use the provided scripts as the default path; do not replace them with untested ad-hoc pipelines. Supported flags (for example `--with-all`, `--install-python`, `--weights-source`) are there to adapt to the host.
-2. Use `${CLAUDE_SKILL_DIR}` for scripts. Do not copy scripts elsewhere.
+1. Use the provided scripts as the default path; on a host where they cannot run, adapt the host/orchestration layer as described in "Host adaptation" without changing algorithms or verifier rules. Supported flags (for example `--with-all`, `--install-python`, `--weights-source`) are there to adapt to the host.
+2. Use the resolved skill directory for scripts (`${CLAUDE_SKILL_DIR}` in Claude Code, or `$SkillDir` in the Windows/DSH/Codex block below). Do not copy scripts elsewhere.
 3. Ask the user before the first `bootstrap.sh --install` if it will download more than 1 GB. The installers are user-space (`--install-python`, `--with-models`, `--with-qupath`, `--with-weights`); never use `sudo`. If a prerequisite cannot be installed without root, report the exact package instead of attempting it.
-4. Keep all durable state under the data directory. Never install a venv or weights under `${CLAUDE_SKILL_DIR}` or `${CLAUDE_PLUGIN_ROOT}`.
+4. Keep all durable state under the data directory. Never install a venv or weights under the skill directory (`${CLAUDE_SKILL_DIR}`, `${CLAUDE_PLUGIN_ROOT}`, or the DSH/Codex skill folder).
 5. Do not delete a partial install or a run directory. Use `--repair` or `--resume`.
-6. A run succeeds only when `verify.sh` exits 0. Report its JSON, the run directory, and the UI URL.
-7. Do not leave the web server running after a non-interactive run. Use `serve.sh --stop` unless the user asked to keep it open.
-8. Do not use WebFetch for `localhost`/`127.0.0.1`; use `curl` in Bash.
-9. If an installer cannot handle the host (missing `curl`/`git`, no GPU driver, macOS QuPath), report the exact missing prerequisite or command. The user may install it; do not use `sudo`.
+6. A run succeeds only when the verifier (`verify.sh` or its host-adapted equivalent) exits 0. Report its JSON, the run directory, and the UI URL.
+7. Do not leave the web server running after a non-interactive run. Use `serve.sh --stop` (or the host-adapted equivalent) unless the user asked to keep it open.
+8. Do not use WebFetch for `localhost`/`127.0.0.1`; use `curl` in Bash (or `curl.exe` in PowerShell).
+9. If an installer cannot handle the host (missing `curl`/`git`, no GPU driver, macOS/Windows QuPath), report the exact missing prerequisite or command, or port the host layer as allowed above. The user may install it; do not use `sudo`.
 10. Reuse host resources when they already exist: pass `HISTOVIRIOMICS_*_PYTHON`, `HISTOVIRIOMICS_*_SRC`, or `HISTOVIRIOMICS_QUPATH` instead of reinstalling. The installers are a reproducible default, not the only way to satisfy the contract.
 
 ## Resolve the data directory
@@ -42,6 +42,67 @@ printf '%s\n' "$DATA"
 ```
 
 Pass `--data-dir "$DATA"` to every script.
+
+
+### Host adaptation (Windows and other non-POSIX hosts)
+
+The reference scripts are POSIX bash and are tested on Linux x86_64; macOS arm64 is best-effort. On Windows, or on any host where the reference scripts cannot run, the agent may adapt the host-facing layer to the machine while keeping the scientific and verification contract unchanged.
+
+Prefer the least invasive path that works:
+
+1. Run the existing scripts unchanged (Linux, macOS, or Windows through WSL2 or Git Bash when available and working).
+2. If that is not workable, port only the platform and orchestration layer to Python or PowerShell. Typical host-only changes include:
+   - launchers and paths: `venv/bin/python` → `venv\Scripts\python.exe`; an isolated Python 3.10/3.11 environment; Windows CUDA 12.1 wheels for torch 2.3.1, timm and torch_geometric;
+   - host utilities: `os.statvfs` → `shutil.disk_usage`; `ln -s` → hard link, junction, or copy; `kill -TERM`, `seq` and `find -L` → Windows process management or Python equivalents; `/tmp` → `%TEMP%`; archive/download handling in Python or PowerShell;
+   - QuPath: use the official Windows package at the same pinned version and verify its checksum instead of the Linux x86_64 bundle;
+   - entry points `run_slide.sh`, `serve.sh` and `verify.sh`: Python or PowerShell equivalents are allowed, using PID/start records for the local service.
+3. Keep the following invariants unchanged: prediction and analysis algorithms, model and source revisions, weight files, license-acceptance gates, SHA-256 checks, artifact names and schema, statistical definitions, UI contract, and the acceptance rules/exit codes enforced by the verifier. A ported verifier must perform the same checks; do not silently skip a check, relax a threshold, or substitute an unpinned package.
+4. Record every host adaptation in the final report (commands, package versions, paths, checksums). If a prerequisite cannot be installed without root, report the exact package instead of attempting it.
+
+### Windows, DSH and Codex paths (PowerShell)
+
+The skill is a folder-based bundle: `SKILL.md` must sit directly in the skill folder (DSH does not scan nested `**/SKILL.md`). Standard locations:
+
+| Harness | Skill folder | Durable data folder |
+|---|---|---|
+| Claude Code | `${CLAUDE_SKILL_DIR}` | `${CLAUDE_PLUGIN_DATA}`; fallback `~/.local/share/histoviriomics` |
+| DSH | `$env:DSH_HOME\skills\histoviriomics` (default `$env:USERPROFILE\.dsh\skills\histoviriomics`) or `$env:DSH_AGENTS_HOME\skills\histoviriomics` (default `$env:USERPROFILE\.agents\skills\histoviriomics`); project scope `<project>\.dsh\skills\histoviriomics` or `<project>\.agents\skills\histoviriomics` | `$env:DSH_HOME\data\histoviriomics` (default `$env:USERPROFILE\.dsh\data\histoviriomics`) |
+| Codex | `$env:CODEX_HOME\skills\histoviriomics` (default `$env:USERPROFILE\.codex\skills\histoviriomics`) or `$env:USERPROFILE\.agents\skills\histoviriomics`; project scope `.codex\skills\histoviriomics` or `.agents\skills\histoviriomics` | `$env:CODEX_HOME\histoviriomics` (default `$env:USERPROFILE\.codex\histoviriomics`) |
+
+For DSH, run this in PowerShell after installing the contents of `skills\run\` into the skill folder (if the skill is installed at project scope, point `$SkillDir` at that folder):
+
+```powershell
+$DshHome  = if ($env:DSH_HOME) { $env:DSH_HOME } else { Join-Path $env:USERPROFILE '.dsh' }
+$SkillDir = Join-Path $DshHome 'skills\histoviriomics'
+$Data     = Join-Path $DshHome 'data\histoviriomics'
+New-Item -ItemType Directory -Force -Path $Data | Out-Null
+$SkillSh  = $SkillDir -replace '\\','/'
+$DataSh   = $Data -replace '\\','/'
+```
+
+For Codex, replace the first three lines with:
+
+```powershell
+$CodexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE '.codex' }
+$SkillDir  = Join-Path $CodexHome 'skills\histoviriomics'
+$Data      = Join-Path $CodexHome 'histoviriomics'
+```
+
+After resolving `$SkillDir` and `$Data`, either run the existing scripts through Git Bash/WSL2 or use the host-adapted entry points allowed above. For WSL2, convert the paths first:
+
+```powershell
+$SkillSh = (wsl wslpath -a "$SkillDir").Trim()
+$DataSh  = (wsl wslpath -a "$Data").Trim()
+wsl bash "$SkillSh/scripts/bootstrap.sh" --check --data-dir "$DataSh" --json
+```
+
+For Git Bash, use the `$SkillSh` / `$DataSh` values above:
+
+```powershell
+bash "$SkillSh/scripts/bootstrap.sh" --check --data-dir "$DataSh" --json
+```
+
+In the remaining commands in this file, use `$SkillSh` or the adapted entry point in place of `${CLAUDE_SKILL_DIR}`, `$DataSh` in place of `$DATA`, and prefix `wsl ` when using WSL2 (for example, `wsl bash "$SkillSh/scripts/run_slide.sh" ... --out "$DataSh/runs/one-slide" --data-dir "$DataSh" ...`). Quotation and flags are unchanged. Under WSL2, a data directory inside the Linux filesystem (for example `/home/<user>/.dsh/data/histoviriomics`) is faster and avoids DrvFs permission quirks. For local UI probes use `curl.exe` in PowerShell or `curl` inside Git Bash.
 
 ## 1. Check readiness
 

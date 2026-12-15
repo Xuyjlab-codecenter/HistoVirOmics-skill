@@ -54,9 +54,20 @@ Then in a Claude Code session:
 
 The first run asks before downloading more than 1 GB. Durable state lives in `${CLAUDE_PLUGIN_DATA}` (plugin) or `${XDG_DATA_HOME:-~/.local/share}/histoviriomics` (skills-dir fallback), never in the plugin directory.
 
+### DSH, Codex and Windows
+
+`skills/run/` is a folder-based skill: `SKILL.md` must sit directly inside the installed skill folder (do not nest it one level deeper). Install the contents of `skills/run/` at:
+
+| Harness | Skill folder |
+|---|---|
+| DSH (DeepSeek Harness) | `$DSH_HOME\skills\histoviriomics` (default `%USERPROFILE%\.dsh\skills\histoviriomics`) or `$DSH_AGENTS_HOME\skills\histoviriomics` (default `%USERPROFILE%\.agents\skills\histoviriomics`); project scope `.dsh\skills\histoviriomics` or `.agents\skills\histoviriomics` |
+| Codex | `$CODEX_HOME\skills\histoviriomics` (default `%USERPROFILE%\.codex\skills\histoviriomics`) or `%USERPROFILE%\.agents\skills\histoviriomics`; project scope `.codex\skills\histoviriomics` or `.agents\skills\histoviriomics` |
+
+On Windows, use the PowerShell path-resolution block in `skills/run/SKILL.md` and either run the existing bash scripts through WSL2/Git Bash or let the agent adapt the host/orchestration layer to native Windows as described under "Host adaptation" in `SKILL.md`. The algorithms, pinned versions, checksums, license gates, artifact schema and verifier acceptance rules stay unchanged. DSH uses `$DSH_HOME\data\histoviriomics` and Codex uses `$CODEX_HOME\histoviriomics` as durable data directories unless `--data-dir` is passed explicitly.
+
 ## Requirements
 
-- Linux x86_64 (tested) or macOS arm64 (best effort; the automatic QuPath bundle is Linux-only)
+- Linux x86_64 (tested) or macOS arm64 (best effort); Windows 10/11 native (agent may adapt the host/orchestration layer; see Host adaptation in skills/run/SKILL.md) or via WSL2
 - Python 3.10+; if missing, `bootstrap.sh --install-python` installs a user-space Python 3.10 via uv (no sudo)
 - NVIDIA GPU strongly recommended (STPath/ROSIE); CPU fallback is supported but slow. Before a predicted run, check `$DATA/venvs/models/bin/python -c "import torch; print(torch.cuda.is_available())"`. If a GPU is present but this is `False`, reinstall the CUDA wheel (`--index-url https://download.pytorch.org/whl/cu121 --force-reinstall torch==2.3.1 torchvision==0.18.1`); a CPU-only wheel makes ROSIE fail on CUDA checkpoints and turns a smoke run into hours of CPU work.
 - ~40 GB free disk for the smoke profile, ~90 GB for full
