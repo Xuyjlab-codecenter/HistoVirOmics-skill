@@ -140,10 +140,6 @@ tests/                   ACCEPTANCE.md (acceptance contract)
 
 The published acceptance contract is `tests/ACCEPTANCE.md`. It must be run by an independent agent with a fresh context and a fresh `HOME`; a *from-zero* claim additionally requires a fresh container/VM or the `docker/` recipe, because fresh HOME does not remove host Python/QuPath/model sources. The agent records a PASS/FAIL table with one evidence path per row and does not read the implementation before running the checklist.
 
-## Authors
-
-HistoVirOmics (Xuyjlab-codecenter) and [chenzhe-tj](https://github.com/chenzhe-tj).
-
 ## License
 
 Skill code: MIT. Model weights, QuPath, and the HistoVirOmics frontend retain their original licenses; see `THIRD_PARTY_LICENSES.md`.
